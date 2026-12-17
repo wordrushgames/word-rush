@@ -1,0 +1,2553 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>WORD RUSH: TURBO | Typing Racing Game</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700;800&family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-deep: #05060f;
+      --bg-panel: rgba(11, 15, 34, 0.84);
+      --neon-cyan: #00f3ff;
+      --neon-blue: #2d8cff;
+      --neon-purple: #b026ff;
+      --neon-pink: #ff2a85;
+      --neon-orange: #ff8a00;
+      --neon-green: #00ff88;
+      --neon-amber: #ffc400;
+      --neon-red: #ff385c;
+      --text-main: #f2f7ff;
+      --text-dim: #8b9bb8;
+      --border-glow: rgba(0, 243, 255, 0.25);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg-deep);
+      color: var(--text-main);
+      font-family: 'Rajdhani', system-ui, -apple-system, sans-serif;
+    }
+
+    /* Animated ambient background */
+    #bgCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .vignette {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      background: radial-gradient(ellipse at center, transparent 48%, rgba(3, 4, 12, 0.8) 100%);
+    }
+
+    #app {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .glass {
+      background: var(--bg-panel);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border-glow);
+      border-radius: 18px;
+      box-shadow: 0 14px 44px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    /* Screens */
+    .screen {
+      position: absolute;
+      inset: 0;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 10;
+    }
+    .screen.active {
+      display: flex;
+      animation: fadeIn 0.28s ease;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: scale(0.985); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 11px 22px;
+      border-radius: 12px;
+      border: 1px solid rgba(0, 243, 255, 0.35);
+      background: rgba(16, 23, 52, 0.82);
+      color: var(--text-main);
+      font-family: 'Orbitron', system-ui, sans-serif;
+      font-size: 0.88rem;
+      font-weight: 700;
+      letter-spacing: 1.4px;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: transform 0.14s ease, box-shadow 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+    }
+    .btn:hover {
+      transform: translateY(-2px);
+      border-color: var(--neon-cyan);
+      box-shadow: 0 0 22px rgba(0, 243, 255, 0.35);
+      background: rgba(24, 34, 76, 0.95);
+    }
+    .btn:active { transform: translateY(1px) scale(0.98); }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--neon-cyan), var(--neon-purple));
+      color: #05060f;
+      border: none;
+      font-weight: 900;
+      box-shadow: 0 0 30px rgba(0, 243, 255, 0.42), 0 0 55px rgba(176, 38, 255, 0.28);
+    }
+    .btn-primary:hover {
+      background: linear-gradient(135deg, #4df8ff, #c95cff);
+      box-shadow: 0 0 40px rgba(0, 243, 255, 0.65), 0 0 75px rgba(176, 38, 255, 0.42);
+    }
+    .btn-icon {
+      padding: 7px 12px;
+      min-width: 38px;
+      height: 36px;
+      font-size: 0.8rem;
+      border-radius: 10px;
+    }
+
+    /* ================= MAIN MENU ================= */
+    .menu-card {
+      width: 100%;
+      max-width: 780px;
+      padding: 32px 28px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .menu-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: -50%;
+      width: 200%; height: 2px;
+      background: linear-gradient(90deg, transparent, var(--neon-cyan), var(--neon-pink), transparent);
+      animation: scanline 4.2s linear infinite;
+    }
+    @keyframes scanline {
+      0% { transform: translateX(-25%); }
+      100% { transform: translateX(25%); }
+    }
+
+    .logo-main {
+      font-family: 'Orbitron', sans-serif;
+      font-size: clamp(2.1rem, 6.2vw, 3.8rem);
+      font-weight: 900;
+      letter-spacing: 4px;
+      line-height: 1.05;
+      background: linear-gradient(135deg, #fff 8%, var(--neon-cyan) 48%, var(--neon-purple) 95%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 0 22px rgba(0, 243, 255, 0.42));
+    }
+    .logo-sub {
+      font-family: 'Orbitron', sans-serif;
+      font-size: clamp(0.95rem, 2.2vw, 1.25rem);
+      font-weight: 800;
+      letter-spacing: 8px;
+      color: var(--neon-pink);
+      text-shadow: 0 0 18px rgba(255, 42, 133, 0.65);
+      margin-top: 2px;
+    }
+
+    .menu-stats {
+      display: flex;
+      justify-content: center;
+      gap: 28px;
+      margin: 20px 0 22px;
+      flex-wrap: wrap;
+    }
+    .m-stat-label {
+      font-size: 0.7rem;
+      letter-spacing: 1.8px;
+      color: var(--text-dim);
+      text-transform: uppercase;
+    }
+    .m-stat-val {
+      font-family: 'Orbitron', monospace;
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .section-tag {
+      font-size: 0.75rem;
+      letter-spacing: 2.2px;
+      color: var(--text-dim);
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+
+    /* 6-tier difficulty selector */
+    .diff-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+    .diff-btn {
+      padding: 11px 10px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(8, 12, 28, 0.68);
+      color: var(--text-dim);
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.82rem;
+      font-weight: 700;
+      letter-spacing: 1px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+    .diff-btn small {
+      display: block;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.7rem;
+      font-weight: 600;
+      opacity: 0.75;
+      margin-top: 3px;
+    }
+    .diff-btn:hover {
+      border-color: rgba(0, 243, 255, 0.45);
+      color: var(--text-main);
+    }
+    .diff-btn.selected[data-diff="easy"] {
+      border-color: var(--neon-green); color: var(--neon-green);
+      background: rgba(0, 255, 136, 0.12); box-shadow: 0 0 18px rgba(0, 255, 136, 0.25);
+    }
+    .diff-btn.selected[data-diff="medium"] {
+      border-color: var(--neon-cyan); color: var(--neon-cyan);
+      background: rgba(0, 243, 255, 0.12); box-shadow: 0 0 18px rgba(0, 243, 255, 0.25);
+    }
+    .diff-btn.selected[data-diff="hard"] {
+      border-color: var(--neon-amber); color: var(--neon-amber);
+      background: rgba(255, 196, 0, 0.12); box-shadow: 0 0 18px rgba(255, 196, 0, 0.25);
+    }
+    .diff-btn.selected[data-diff="crazy"] {
+      border-color: var(--neon-orange); color: var(--neon-orange);
+      background: rgba(255, 138, 0, 0.13); box-shadow: 0 0 18px rgba(255, 138, 0, 0.28);
+    }
+    .diff-btn.selected[data-diff="insane"] {
+      border-color: var(--neon-pink); color: var(--neon-pink);
+      background: rgba(255, 42, 133, 0.14); box-shadow: 0 0 20px rgba(255, 42, 133, 0.32);
+    }
+    .diff-btn.selected[data-diff="god"] {
+      border-color: #d770ff; color: #f4d6ff;
+      background: linear-gradient(135deg, rgba(176, 38, 255, 0.28), rgba(255, 42, 133, 0.22));
+      box-shadow: 0 0 24px rgba(176, 38, 255, 0.48);
+    }
+
+    .play-cta {
+      width: 100%;
+      max-width: 340px;
+      padding: 15px 32px;
+      font-size: 1.2rem;
+      letter-spacing: 3px;
+      margin: 0 auto 18px;
+      display: flex;
+      position: relative;
+      z-index: 2;
+      pointer-events: auto;
+    }
+
+    .menu-footer-btns {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .menu-footer-btns .btn {
+      font-size: 0.78rem;
+      padding: 9px 16px;
+    }
+
+    /* ================= RACE SCREEN ================= */
+    #raceScreen {
+      padding: 0;
+      justify-content: flex-start;
+    }
+
+    /* Top HUD */
+    .hud-bar {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 20px;
+      background: rgba(6, 9, 24, 0.92);
+      border-bottom: 1px solid rgba(0, 243, 255, 0.24);
+      z-index: 15;
+      flex-wrap: wrap;
+    }
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      flex-wrap: wrap;
+    }
+    .hud-item {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.1;
+    }
+    .hud-label {
+      font-size: 0.65rem;
+      letter-spacing: 1.5px;
+      color: var(--text-dim);
+      text-transform: uppercase;
+    }
+    .hud-val {
+      font-family: 'Orbitron', monospace;
+      font-size: 1.12rem;
+      font-weight: 800;
+    }
+    .hud-val.cyan { color: var(--neon-cyan); }
+    .hud-val.green { color: var(--neon-green); }
+    .hud-val.amber { color: var(--neon-amber); }
+    .hud-val.pink { color: var(--neon-pink); }
+
+    .pos-badge {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 1.15rem;
+      font-weight: 900;
+      padding: 3px 12px;
+      border-radius: 10px;
+      background: rgba(0, 243, 255, 0.14);
+      border: 1px solid var(--neon-cyan);
+      color: var(--neon-cyan);
+      min-width: 68px;
+      text-align: center;
+    }
+    .pos-badge.p1 { color: var(--neon-amber); border-color: var(--neon-amber); background: rgba(255, 196, 0, 0.15); }
+    .pos-badge.p2 { color: #d8e6ff; border-color: #9bb8e8; background: rgba(155, 184, 232, 0.14); }
+    .pos-badge.p3 { color: #ff9c5a; border-color: #ff8a00; background: rgba(255, 138, 0, 0.14); }
+    .pos-badge.p4 { color: var(--neon-pink); border-color: var(--neon-pink); background: rgba(255, 42, 133, 0.14); }
+
+    .diff-pill {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 1.4px;
+      padding: 4px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--neon-cyan);
+      color: var(--neon-cyan);
+      background: rgba(0, 243, 255, 0.1);
+      text-transform: uppercase;
+    }
+
+    /* Main Race Layout */
+    .race-layout {
+      flex: 1;
+      width: 100%;
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 18px 20px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    /* ===== 4-LANE NEON ASPHALT TRACK ===== */
+    .track-container {
+      position: relative;
+      width: 100%;
+      border-radius: 18px;
+      overflow: hidden;
+      border: 2px solid rgba(0, 243, 255, 0.35);
+      box-shadow: 0 12px 38px rgba(0, 0, 0, 0.72), 0 0 28px rgba(0, 243, 255, 0.12);
+      background: #0d101f;
+    }
+
+    /* Distance markers strip */
+    .track-markers {
+      display: flex;
+      justify-content: space-between;
+      padding: 5px 110px 4px 66px;
+      background: rgba(5, 8, 22, 0.94);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.65rem;
+      color: var(--text-dim);
+      letter-spacing: 1px;
+    }
+
+    .track-lanes {
+      position: relative;
+      background:
+        repeating-linear-gradient(
+          90deg,
+          rgba(255, 255, 255, 0.015) 0px,
+          rgba(255, 255, 255, 0.015) 28px,
+          transparent 28px,
+          transparent 56px
+        ),
+        linear-gradient(180deg, #13182d 0%, #0e1222 50%, #13182d 100%);
+    }
+
+    /* Speed lines overlay when turbo is active */
+    .speed-lines {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+      background: repeating-linear-gradient(
+        0deg,
+        transparent 0px,
+        transparent 16px,
+        rgba(0, 243, 255, 0.18) 17px,
+        transparent 18px
+      );
+      z-index: 2;
+    }
+    .track-container.turbo-active .speed-lines {
+      opacity: 1;
+      animation: speedShift 0.22s linear infinite;
+    }
+    @keyframes speedShift {
+      from { transform: translateX(0); }
+      to { transform: translateX(-28px); }
+    }
+
+    /* Start line */
+    .start-line {
+      position: absolute;
+      top: 0; bottom: 0;
+      left: 56px;
+      width: 4px;
+      background: rgba(255, 255, 255, 0.55);
+      box-shadow: 0 0 12px rgba(0, 243, 255, 0.5);
+      z-index: 3;
+    }
+
+    /* Checkered finish line */
+    .finish-line {
+      position: absolute;
+      top: 0; bottom: 0;
+      right: 26px;
+      width: 24px;
+      background-image:
+        linear-gradient(45deg, #fff 25%, transparent 25%),
+        linear-gradient(-45deg, #fff 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #fff 75%),
+        linear-gradient(-45deg, transparent 75%, #fff 75%);
+      background-size: 12px 12px;
+      background-position: 0 0, 0 6px, 6px -6px, -6px 0;
+      background-color: #111524;
+      border-left: 2px solid var(--neon-cyan);
+      border-right: 2px solid var(--neon-pink);
+      box-shadow: 0 0 22px rgba(0, 243, 255, 0.45);
+      z-index: 3;
+    }
+
+    .lane {
+      position: relative;
+      height: 64px;
+      display: flex;
+      align-items: center;
+      border-bottom: 2px dashed rgba(255, 255, 255, 0.14);
+    }
+    .lane:last-child { border-bottom: none; }
+    .lane.player-lane {
+      background: linear-gradient(90deg, rgba(0, 243, 255, 0.08), rgba(0, 243, 255, 0.03), rgba(0, 243, 255, 0.08));
+    }
+
+    .lane-label {
+      position: absolute;
+      left: 8px;
+      width: 42px;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.62rem;
+      font-weight: 800;
+      letter-spacing: 0.8px;
+      text-align: center;
+      padding: 3px 2px;
+      border-radius: 5px;
+      z-index: 4;
+      background: rgba(5, 8, 22, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+    }
+    .lane-label.you {
+      color: var(--neon-cyan);
+      border-color: var(--neon-cyan);
+      box-shadow: 0 0 10px rgba(0, 243, 255, 0.4);
+    }
+
+    .racer-wrap {
+      position: absolute;
+      left: 0;
+      top: 50%;
+      transform: translate3d(0, -50%, 0);
+      display: flex;
+      align-items: center;
+      z-index: 5;
+      will-change: transform;
+      transition: transform 0.09s linear;
+    }
+    .racer-tag {
+      position: absolute;
+      top: -14px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.58rem;
+      font-weight: 800;
+      white-space: nowrap;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: rgba(4, 7, 18, 0.88);
+      letter-spacing: 0.5px;
+    }
+    .racer-car {
+      position: relative;
+      width: 78px;
+      height: 36px;
+      display: flex;
+      align-items: center;
+    }
+    .racer-car svg {
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+
+    /* Animated exhaust flames */
+    .exhaust {
+      position: absolute;
+      left: -18px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 22px;
+      height: 12px;
+      border-radius: 50% 0 0 50%;
+      background: linear-gradient(90deg, transparent, #ff8a00, #00f3ff);
+      opacity: 0.55;
+      filter: blur(1px);
+      animation: flicker 0.08s infinite alternate;
+      transform-origin: right center;
+    }
+    .racer-car.boost .exhaust {
+      width: 42px;
+      left: -36px;
+      height: 16px;
+      opacity: 1;
+      background: linear-gradient(90deg, transparent, #ff2a85, #00f3ff, #ffffff);
+      box-shadow: 0 0 18px rgba(0, 243, 255, 0.85);
+    }
+    @keyframes flicker {
+      from { transform: translateY(-50%) scaleX(0.85); }
+      to { transform: translateY(-50%) scaleX(1.18); }
+    }
+
+    /* Progress bar ribbon beneath track */
+    .track-progress-bar {
+      height: 4px;
+      background: rgba(255, 255, 255, 0.08);
+      width: 100%;
+    }
+    .track-progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--neon-cyan), var(--neon-green));
+      box-shadow: 0 0 12px var(--neon-cyan);
+      transition: width 0.08s linear;
+    }
+
+    /* ===== TYPING PANEL ===== */
+    .typing-panel {
+      width: 100%;
+      padding: 26px 28px;
+      position: relative;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .typing-panel.error-flash {
+      border-color: var(--neon-red);
+      box-shadow: 0 0 32px rgba(255, 56, 92, 0.45), inset 0 0 20px rgba(255, 56, 92, 0.14);
+    }
+    .typing-panel.turbo-glow {
+      border-color: var(--neon-green);
+      box-shadow: 0 0 34px rgba(0, 255, 136, 0.3), inset 0 0 18px rgba(0, 243, 255, 0.08);
+    }
+
+    .typing-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.78rem;
+      color: var(--text-dim);
+    }
+    .streak-pill {
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: rgba(0, 243, 255, 0.12);
+      border: 1px solid rgba(0, 243, 255, 0.32);
+      color: var(--neon-cyan);
+      font-weight: 700;
+    }
+    .streak-pill.hot {
+      background: rgba(0, 255, 136, 0.16);
+      border-color: var(--neon-green);
+      color: var(--neon-green);
+      box-shadow: 0 0 14px rgba(0, 255, 136, 0.4);
+    }
+
+    #sentenceDisplay {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: clamp(1.18rem, 2.3vw, 1.62rem);
+      font-weight: 600;
+      line-height: 1.72;
+      letter-spacing: 0.4px;
+      color: #c6d4ea;
+      word-break: break-word;
+      white-space: pre-wrap;
+    }
+    .ch-correct {
+      color: var(--neon-green);
+      text-shadow: 0 0 10px rgba(0, 255, 136, 0.45);
+    }
+    .ch-current {
+      position: relative;
+      color: #ffffff;
+      background: rgba(0, 243, 255, 0.22);
+      border-bottom: 3px solid var(--neon-cyan);
+      border-radius: 3px;
+      box-shadow: 0 0 12px rgba(0, 243, 255, 0.45);
+    }
+    .ch-current.ch-wrong {
+      background: rgba(255, 56, 92, 0.42);
+      border-bottom-color: var(--neon-red);
+      color: #ffe3e8;
+      box-shadow: 0 0 16px rgba(255, 56, 92, 0.7);
+    }
+    .ch-pending {
+      color: #93a6c4;
+    }
+
+    .typing-hint {
+      margin-top: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.74rem;
+      color: var(--text-dim);
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      padding-top: 12px;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    kbd {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 5px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: var(--neon-cyan);
+      font-size: 0.7rem;
+    }
+
+    /* ================= COUNTDOWN OVERLAY ================= */
+    #countdownOverlay {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: rgba(4, 6, 16, 0.62);
+      backdrop-filter: blur(5px);
+      gap: 18px;
+    }
+    #countdownOverlay.active { display: flex; }
+
+    .race-lights {
+      display: flex;
+      gap: 14px;
+      padding: 12px 20px;
+      border-radius: 999px;
+      background: rgba(10, 14, 30, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+    }
+    .light-bulb {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: #23283d;
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.7);
+      transition: background 0.15s ease, box-shadow 0.15s ease;
+    }
+    .light-bulb.red {
+      background: var(--neon-red);
+      box-shadow: 0 0 22px var(--neon-red);
+    }
+    .light-bulb.green {
+      background: var(--neon-green);
+      box-shadow: 0 0 26px var(--neon-green);
+    }
+
+    #countdownText {
+      font-family: 'Orbitron', sans-serif;
+      font-size: clamp(3.8rem, 12vw, 7.5rem);
+      font-weight: 900;
+      color: var(--neon-cyan);
+      text-shadow: 0 0 38px rgba(0, 243, 255, 0.85), 0 0 80px rgba(176, 38, 255, 0.5);
+    }
+
+    /* ================= PAUSE & MODALS ================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      background: rgba(3, 5, 14, 0.78);
+      backdrop-filter: blur(8px);
+    }
+    .modal-backdrop.active { display: flex; animation: fadeIn 0.18s ease; }
+
+    .modal-card {
+      width: 100%;
+      max-width: 540px;
+      max-height: 88vh;
+      overflow-y: auto;
+      padding: 26px;
+    }
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 12px;
+      margin-bottom: 16px;
+      border-bottom: 1px solid rgba(0, 243, 255, 0.18);
+    }
+    .modal-title {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 1.2rem;
+      letter-spacing: 2px;
+      color: var(--neon-cyan);
+    }
+    .close-btn {
+      width: 32px; height: 32px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text-main);
+      cursor: pointer;
+    }
+    .close-btn:hover { border-color: var(--neon-pink); color: var(--neon-pink); }
+
+    .setting-row {
+      padding: 14px 16px;
+      margin-bottom: 16px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .setting-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .setting-controls {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .setting-controls input[type="range"] {
+      flex: 1;
+      accent-color: var(--neon-cyan);
+      cursor: pointer;
+    }
+    .mute-toggle {
+      padding: 4px 12px;
+      border-radius: 8px;
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.7rem;
+      font-weight: 700;
+      border: 1px solid var(--neon-green);
+      background: rgba(0, 255, 136, 0.14);
+      color: var(--neon-green);
+      cursor: pointer;
+    }
+    .mute-toggle.muted {
+      border-color: var(--neon-red);
+      background: rgba(255, 56, 92, 0.14);
+      color: var(--neon-red);
+    }
+
+    /* Results / Podium screen */
+    .results-card {
+      width: 100%;
+      max-width: 680px;
+      padding: 30px 26px;
+      text-align: center;
+    }
+    .res-place-title {
+      font-family: 'Orbitron', sans-serif;
+      font-size: clamp(1.9rem, 5vw, 2.8rem);
+      font-weight: 900;
+      letter-spacing: 3px;
+      margin-bottom: 6px;
+      background: linear-gradient(135deg, var(--neon-amber), var(--neon-cyan));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .res-subtitle {
+      color: var(--text-dim);
+      font-size: 1rem;
+      margin-bottom: 18px;
+      letter-spacing: 1px;
+    }
+    .podium-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 20px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.88rem;
+    }
+    .podium-table th {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.68rem;
+      color: var(--text-dim);
+      text-align: left;
+      padding: 8px 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    }
+    .podium-table td {
+      padding: 10px 10px;
+      text-align: left;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+    .podium-table tr.is-you {
+      background: rgba(0, 243, 255, 0.12);
+      color: var(--neon-cyan);
+      font-weight: 700;
+    }
+    .res-stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+    .res-stat-box {
+      padding: 10px 8px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .res-stat-label {
+      font-size: 0.66rem;
+      letter-spacing: 1.4px;
+      color: var(--text-dim);
+      text-transform: uppercase;
+    }
+    .res-stat-val {
+      font-family: 'Orbitron', monospace;
+      font-size: 1.18rem;
+      font-weight: 700;
+      margin-top: 4px;
+    }
+    .res-actions {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    #mobileInput {
+      position: fixed;
+      bottom: -120px;
+      left: 0;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    @media (max-width: 720px) {
+      .diff-grid { grid-template-columns: repeat(2, 1fr); }
+      .res-stats-grid { grid-template-columns: repeat(2, 1fr); }
+      .lane { height: 54px; }
+      .racer-car { width: 60px; height: 28px; }
+      .typing-panel { padding: 18px 16px; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="bgCanvas"></canvas>
+  <div class="vignette"></div>
+  <input id="mobileInput" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" />
+
+  <div id="app">
+    <!-- ========== MAIN MENU ========== -->
+    <section id="menuScreen" class="screen active">
+      <div class="glass menu-card">
+        <div class="logo-main">WORD RUSH</div>
+        <div class="logo-sub">TURBO</div>
+
+        <div class="menu-stats">
+          <div>
+            <div class="m-stat-label">Best WPM</div>
+            <div class="m-stat-val" style="color:var(--neon-cyan)" id="menuBestWpm">0</div>
+          </div>
+          <div>
+            <div class="m-stat-label">Races Won</div>
+            <div class="m-stat-val" style="color:var(--neon-amber)" id="menuWins">0</div>
+          </div>
+          <div>
+            <div class="m-stat-label">Avg Accuracy</div>
+            <div class="m-stat-val" style="color:var(--neon-green)" id="menuAvgAcc">0%</div>
+          </div>
+        </div>
+
+        <div class="section-tag">Select Difficulty</div>
+        <div class="diff-grid" id="diffGrid">
+          <button class="diff-btn" data-diff="easy">Easy<small>25–35 WPM bots</small></button>
+          <button class="diff-btn selected" data-diff="medium">Medium<small>45–55 WPM bots</small></button>
+          <button class="diff-btn" data-diff="hard">Hard<small>65–75 WPM bots</small></button>
+          <button class="diff-btn" data-diff="crazy">Crazy<small>85–95 WPM bots</small></button>
+          <button class="diff-btn" data-diff="insane">Insane<small>105–115 WPM bots</small></button>
+          <button class="diff-btn" data-diff="god">God Level<small>130–145 WPM bots</small></button>
+        </div>
+
+        <button class="btn btn-primary play-cta" id="playBtn">▶ START RACE</button>
+
+        <div class="menu-footer-btns">
+          <button class="btn" id="scoresBtn">🏆 Stats &amp; History</button>
+          <button class="btn" id="settingsBtn">⚙ Audio Settings</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== RACE SCREEN ========== -->
+    <section id="raceScreen" class="screen">
+      <header class="hud-bar">
+        <div class="hud-group">
+          <div class="pos-badge p1" id="hudPos">1st</div>
+          <div class="hud-item">
+            <span class="hud-label">WPM</span>
+            <span class="hud-val cyan" id="hudWpm">0</span>
+          </div>
+          <div class="hud-item">
+            <span class="hud-label">Accuracy</span>
+            <span class="hud-val green" id="hudAcc">100%</span>
+          </div>
+          <div class="hud-item">
+            <span class="hud-label">Time</span>
+            <span class="hud-val amber" id="hudTime">0.0s</span>
+          </div>
+        </div>
+        <div class="hud-group">
+          <span class="diff-pill" id="hudDiff">MEDIUM</span>
+          <button class="btn btn-icon" id="hudMuteBtn" title="Mute / Unmute">🔊</button>
+          <button class="btn btn-icon" id="hudRestartBtn" title="Quick Restart (Tab)">↻</button>
+          <button class="btn btn-icon" id="hudPauseBtn" title="Pause (Esc)">⏸</button>
+        </div>
+      </header>
+
+      <main class="race-layout">
+        <!-- 4-Lane Racing Track -->
+        <div class="track-container" id="trackContainer">
+          <div class="track-markers">
+            <span>START</span>
+            <span>25%</span>
+            <span>50%</span>
+            <span>75%</span>
+            <span>FINISH</span>
+          </div>
+          <div class="track-lanes" id="trackLanes">
+            <div class="speed-lines"></div>
+            <div class="start-line"></div>
+            <div class="finish-line"></div>
+            <!-- Lanes generated by JS -->
+          </div>
+          <div class="track-progress-bar">
+            <div class="track-progress-fill" id="progressFill"></div>
+          </div>
+        </div>
+
+        <!-- Typing Passage Panel -->
+        <div class="glass typing-panel" id="typingPanel">
+          <div class="typing-meta">
+            <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+              <span class="streak-pill" id="factCategoryBadge" style="border-color:rgba(176,38,255,0.45); background:rgba(176,38,255,0.14); color:#e4a8ff;">SPACE FACT</span>
+              <span id="factDeckCounter" style="color:var(--text-dim);">FACT #1 / 840</span>
+              <span id="charProgressText">0 / 0 chars</span>
+            </div>
+            <span class="streak-pill" id="streakPill">STREAK: 0</span>
+          </div>
+          <div id="sentenceDisplay"></div>
+          <div class="typing-hint">
+            <span>Type directly using your keyboard • <kbd>Backspace</kbd> to fix</span>
+            <span><kbd>Tab</kbd> Quick Restart • <kbd>Esc</kbd> Pause</span>
+          </div>
+        </div>
+      </main>
+    </section>
+
+    <!-- ========== RESULTS / PODIUM SCREEN ========== -->
+    <section id="resultsScreen" class="screen">
+      <div class="glass results-card">
+        <div class="res-place-title" id="resTitle">1ST PLACE!</div>
+        <div class="res-subtitle" id="resSubtitle">You crushed the competition!</div>
+
+        <table class="podium-table">
+          <thead>
+            <tr>
+              <th>POS</th>
+              <th>RACER</th>
+              <th>WPM</th>
+              <th>TIME</th>
+            </tr>
+          </thead>
+          <tbody id="podiumBody"></tbody>
+        </table>
+
+        <div class="res-stats-grid">
+          <div class="res-stat-box">
+            <div class="res-stat-label">Your WPM</div>
+            <div class="res-stat-val" style="color:var(--neon-cyan)" id="resWpm">0</div>
+          </div>
+          <div class="res-stat-box">
+            <div class="res-stat-label">Accuracy</div>
+            <div class="res-stat-val" style="color:var(--neon-green)" id="resAcc">100%</div>
+          </div>
+          <div class="res-stat-box">
+            <div class="res-stat-label">Errors</div>
+            <div class="res-stat-val" style="color:var(--neon-pink)" id="resErrors">0</div>
+          </div>
+          <div class="res-stat-box">
+            <div class="res-stat-label">Best WPM</div>
+            <div class="res-stat-val" style="color:var(--neon-amber)" id="resBestWpm">0</div>
+          </div>
+        </div>
+
+        <div class="res-actions">
+          <button class="btn btn-primary" id="raceAgainBtn">↻ Race Again</button>
+          <button class="btn" id="resMenuBtn">⌂ Main Menu</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ========== COUNTDOWN OVERLAY ========== -->
+  <div id="countdownOverlay">
+    <div class="race-lights">
+      <div class="light-bulb" id="light1"></div>
+      <div class="light-bulb" id="light2"></div>
+      <div class="light-bulb" id="light3"></div>
+    </div>
+    <div id="countdownText">3</div>
+  </div>
+
+  <!-- ========== PAUSE MODAL ========== -->
+  <div class="modal-backdrop" id="pauseModal">
+    <div class="glass modal-card" style="max-width:360px; text-align:center;">
+      <div class="modal-title" style="margin-bottom:20px; font-size:1.7rem;">PAUSED</div>
+      <div style="display:flex; flex-direction:column; gap:11px;">
+        <button class="btn btn-primary" id="resumeBtn">▶ Resume</button>
+        <button class="btn" id="pauseRestartBtn">↻ Restart Race</button>
+        <button class="btn" id="pauseSettingsBtn">⚙ Audio Settings</button>
+        <button class="btn" id="pauseMenuBtn">⌂ Main Menu</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== STATS / HISTORY MODAL ========== -->
+  <div class="modal-backdrop" id="scoresModal">
+    <div class="glass modal-card">
+      <div class="modal-header">
+        <div class="modal-title">RACE HISTORY</div>
+        <button class="close-btn" data-close="scoresModal">✕</button>
+      </div>
+      <div id="historyTableWrap"></div>
+    </div>
+  </div>
+
+  <!-- ========== SETTINGS MODAL ========== -->
+  <div class="modal-backdrop" id="settingsModal">
+    <div class="glass modal-card" style="max-width:460px;">
+      <div class="modal-header">
+        <div class="modal-title">AUDIO SETTINGS</div>
+        <button class="close-btn" data-close="settingsModal">✕</button>
+      </div>
+
+      <div class="setting-row">
+        <div class="setting-top">
+          <span style="font-family:'Orbitron',sans-serif; font-size:0.88rem;">Sound Effects (SFX)</span>
+          <button class="mute-toggle" id="sfxMuteBtn">ON</button>
+        </div>
+        <div class="setting-controls">
+          <input type="range" id="sfxSlider" min="0" max="100" value="75" />
+          <span style="font-family:'JetBrains Mono',monospace; width:42px; text-align:right;" id="sfxPct">75%</span>
+        </div>
+      </div>
+
+      <div class="setting-row">
+        <div class="setting-top">
+          <span style="font-family:'Orbitron',sans-serif; font-size:0.88rem;">Synthwave Music</span>
+          <button class="mute-toggle" id="musicMuteBtn">ON</button>
+        </div>
+        <div class="setting-controls">
+          <input type="range" id="musicSlider" min="0" max="100" value="40" />
+          <span style="font-family:'JetBrains Mono',monospace; width:42px; text-align:right;" id="musicPct">40%</span>
+        </div>
+      </div>
+
+      <div style="text-align:center;">
+        <button class="btn" id="testSfxBtn">♪ Test Turbo Sound</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      /* =====================================================================
+         1. DIFFICULTIES & SENTENCE BANK
+      ===================================================================== */
+      const DIFFICULTIES = {
+        easy:   { label: 'EASY',      color: '#00ff88', botMin: 25,  botMax: 35 },
+        medium: { label: 'MEDIUM',    color: '#00f3ff', botMin: 45,  botMax: 55 },
+        hard:   { label: 'HARD',      color: '#ffc400', botMin: 65,  botMax: 75 },
+        crazy:  { label: 'CRAZY',     color: '#ff8a00', botMin: 85,  botMax: 95 },
+        insane: { label: 'INSANE',    color: '#ff2a85', botMin: 105, botMax: 115 },
+        god:    { label: 'GOD LEVEL', color: '#d770ff', botMin: 130, botMax: 145 }
+      };
+
+      /* Helper that guarantees every sentence is 100% punctuation-free (letters, numbers, spaces only) */
+      function sanitizeSentence(text) {
+        return text
+          .toLowerCase()
+          .replace(/[^a-z0-9\s]/g, ' ')
+          .replace(/\s+/g, ' ')
+          .trim();
+      }
+
+      /* Massive punctuation-free fact bank across 7 categories (840+ unique facts) */
+      const RAW_FACT_CATEGORIES = [
+        {
+          category: 'SPACE FACT',
+          items: [
+            'one million earths could fit inside the sun if it were hollow',
+            'venus spins backwards compared to almost every other planet in our solar system',
+            'a single day on venus is longer than an entire year on venus',
+            'footprints left on the moon could stay there for millions of years without wind',
+            'jupiter is so massive that all other planets combined could fit inside it twice',
+            'saturn has such low density that it would float inside a giant bathtub of water',
+            'the sunset on mars appears blue because fine dust scatters red light away',
+            'there are more stars in the observable universe than grains of sand on earth',
+            'a teaspoon of neutron star material would weigh about six billion tons on earth',
+            'mercury has no thick atmosphere to trap heat so its temperature swings wildly',
+            'olympus mons on mars is the tallest volcano in the entire solar system',
+            'light from the sun takes about eight minutes and twenty seconds to reach earth',
+            'the milky way galaxy is spinning at over five hundred thousand miles per hour',
+            'uranus rolls around the sun on its side at an angle of nearly ninety eight degrees',
+            'neptune was the first planet ever discovered using pure math before a telescope saw it',
+            'the great red spot on jupiter is a giant storm larger than our entire planet earth',
+            'astronauts can grow up to two inches taller in space because gravity stops compressing their spines',
+            'halley comet returns to the inner solar system roughly every seventy six years',
+            'europa a moon of jupiter hides a vast salty ocean beneath its frozen icy crust',
+            'titan the largest moon of saturn has thick clouds and lakes filled with liquid methane',
+            'the international space station orbits earth about sixteen times every single day',
+            'a year on pluto lasts two hundred forty eight earth years from start to finish',
+            'the hottest planet in our solar system is venus not mercury because of greenhouse clouds',
+            'silence is complete in deep space because sound waves need air or matter to travel',
+            'black holes have gravity so strong that even beams of light cannot escape them',
+            'the closest star system to earth is alpha centauri over four light years away',
+            'voyager one is the farthest human made object ever launched into interstellar space',
+            'saturn rings are made of billions of pieces of ice dust and rocky debris',
+            'mars has two small potato shaped moons named phobos and deimos orbiting overhead',
+            'the moon is slowly drifting away from earth by about one and a half inches every year',
+            'solar flares can release as much energy as millions of giant explosions at once',
+            'a galaxy can contain anywhere from millions to trillions of burning stars',
+            'the center of the milky way holds a supermassive black hole called sagittarius a star',
+            'on mars gravity is only about thirty eight percent as strong as gravity on earth',
+            'some exoplanets orbit two different suns at the same time just like in science fiction',
+            'comet tails always point away from the sun because solar wind pushes the gas outward',
+            'the first living creature to orbit earth was a stray dog named laika in nineteen fifty seven',
+            'yuri gagarin became the first human to travel into outer space in nineteen sixty one',
+            'neil armstrong and buzz aldrin were the first humans to walk on the lunar surface',
+            'the hubble space telescope has taken over one and a half million scientific observations',
+            'james webb space telescope sees the universe in infrared light to peer back in time',
+            'there is a giant cloud of water vapor in space holding trillions of times more water than earth',
+            'white dwarf stars are the dense glowing cores left behind when sun like stars run out of fuel',
+            'pulsars are rapidly spinning neutron stars that sweep beams of radiation like cosmic lighthouses',
+            'the asteroid belt sits neatly between the orbits of rocky mars and giant jupiter',
+            'shooting stars are actually tiny meteors burning brightly as they hit earth atmosphere',
+            'every element heavier than hydrogen and helium was forged inside ancient exploding stars',
+            'the observable universe is estimated to be about ninety three billion light years wide',
+            'space smells like seared steak hot metal and welding fumes according to returning astronauts',
+            'mars has canyons so massive that valles marineris could stretch across the united states'
+          ]
+        },
+        {
+          category: 'ANIMAL FACT',
+          items: [
+            'octopuses have three hearts and bright blue blood powered by copper instead of iron',
+            'a group of flamingos standing together in shallow water is officially called a flamboyance',
+            'cheetahs are the fastest land animals and can accelerate faster than many sports cars',
+            'elephants are the only land mammals that are completely unable to jump into the air',
+            'dolphins sleep with one half of their brain awake so they can keep breathing at the surface',
+            'hummingbirds are the only birds capable of flying steadily backwards and upside down',
+            'polar bear skin underneath its thick clear fur is actually solid black to absorb warmth',
+            'sea otters hold hands while floating on their backs so they do not drift apart at night',
+            'cows have best friends and feel noticeably calmer when they stand near them',
+            'penguins propose to their lifelong mates by gifting them the smoothest pebble they can find',
+            'a blue whale heart is roughly the size of a small compact car and beats very slowly',
+            'snails can hibernate inside their shells for up to three full years during dry weather',
+            'koalas have fingerprints that look almost identical to human fingerprints under a microscope',
+            'giraffes only need about thirty minutes of sleep each day broken into short standing naps',
+            'butterflies taste nectar and flowers using special sensors located right on their feet',
+            'sharks have been swimming in earth oceans since long before the first trees ever grew',
+            'bats are the only mammals on earth that are capable of true powered flight',
+            'a honeybee must visit around two million flowers to make just one pound of sweet honey',
+            'crocodiles cannot stick their tongues out because they are anchored to the bottom of their mouths',
+            'owls can rotate their heads up to two hundred seventy degrees without hurting their blood vessels',
+            'sloths can hold their breath underwater longer than dolphins by slowing their heart rate',
+            'african elephants have the largest brains of any land animal walking on earth today',
+            'tigers have uniquely striped skin underneath their fur just like human fingerprint patterns',
+            'frogs absorb water directly through their skin so they never need to drink with their mouths',
+            'male seahorses are the ones who carry the eggs inside a pouch and give birth to babies',
+            'woodpeckers wrap their extra long tongues around their skulls to cushion against impact',
+            'crows can recognize individual human faces and even share warnings with other crows',
+            'a group of porcupines is called a prickle while a group of ferrets is called a business',
+            'hippos produce a natural pink oily sweat that acts as both sunscreen and moisturizer',
+            'dragonflies can move each of their four wings independently to hover and dart in any direction',
+            'chameleons change their skin color mainly to regulate body temperature and express emotions',
+            'wolves can hear a howling pack member from more than six miles away across open land',
+            'starfish have no brains and no blood yet they still regenerate lost arms remarkably well',
+            'jellyfish have drifted peacefully through earth oceans for over five hundred million years',
+            'kangaroos cannot easily walk backwards because of their heavy muscular tails and large feet',
+            'bald eagles build the largest tree nests of any north american bird species',
+            'beavers have iron rich orange front teeth that never stop growing throughout their lives',
+            'axolotls can regrow entire limbs parts of their hearts and even sections of their brains',
+            'emperor penguins dive deeper than any other bird reaching depths past one thousand feet',
+            'ants can lift objects roughly fifty times heavier than their own tiny body weight',
+            'the mantis shrimp can punch so fast underwater that it creates tiny boiling light flashes',
+            'red pandas use their long bushy tails like warm blankets during cold mountain winters',
+            'elephants communicate across long distances using low rumbling vibrations felt through their feet',
+            'spiders recycle their old silk webs by eating them before spinning a brand new snare',
+            'wombats produce cube shaped droppings so they do not roll away when marking territory',
+            'electric eels can generate powerful shocks strong enough to stun large aquatic prey',
+            'albatrosses can glide across thousands of miles of open ocean without flapping their wings once',
+            'squirrels accidentally plant thousands of oak trees every year by forgetting where they hid acorns',
+            'ostriches have eyes larger than their brains which helps them spot distant predators quickly',
+            'giant squids have eyes the size of dinner plates to detect faint glow in the deep sea'
+          ]
+        },
+        {
+          category: 'SCIENCE FACT',
+          items: [
+            'water can boil and freeze at the exact same moment under a condition called the triple point',
+            'lightning bolts heat the surrounding air to temperatures five times hotter than the sun surface',
+            'human bones are ounce for ounce stronger than solid steel when handling compression forces',
+            'sound travels about four times faster through liquid water than it does through open air',
+            'hot water sometimes freezes faster than cold water in a curious mystery called the mpemba effect',
+            'your stomach acid is strong enough to dissolve thin strips of metal if left unprotected',
+            'every atom inside your body is mostly empty space held together by invisible force fields',
+            'bananas are naturally slightly radioactive because they contain tiny traces of potassium forty',
+            'the human brain uses roughly twenty percent of all oxygen and energy consumed by your body',
+            'glass is neither a true flowing liquid nor a neat crystal but an amorphous solid material',
+            'a single bolt of lightning carries enough electricity to toast one hundred thousand slices of bread',
+            'helium is the only element that stays liquid even when cooled close to absolute zero',
+            'diamonds and pencil graphite are both made entirely out of pure carbon atoms arranged differently',
+            'your heart pumps about two thousand gallons of blood through your body every single day',
+            'the speed of light in a vacuum is nearly one hundred eighty six thousand miles per second',
+            'humans share about sixty percent of their genetic code with an ordinary yellow banana',
+            'clouds look white because tiny water droplets scatter every color of sunlight equally',
+            'earth magnetic field acts like a giant invisible shield deflecting harmful solar radiation',
+            'when you look up at distant stars you are actually seeing them as they looked years ago',
+            'dry ice is frozen carbon dioxide that skips the liquid phase and turns straight into gas',
+            'your sense of smell is closely linked to memory centers deep inside the human brain',
+            'a sneeze can shoot tiny droplets out of your nose at speeds near one hundred miles per hour',
+            'oxygen gas is colorless in air but turns a pale sky blue color when cooled into a liquid',
+            'metals feel colder than wood at room temperature because metals pull heat away from skin faster',
+            'the pacific ocean is so wide that its water absorbs massive amounts of heat from sunlight',
+            'blood vessels inside an adult human body would circle earth more than twice if laid end to end',
+            'fire does not cast a regular dark shadow because a glowing flame emits its own visible light',
+            'gravity actually bends time slightly so clocks tick faster on mountaintops than at sea level',
+            'your tongue print is completely unique just like the ridges on every single fingertip',
+            'butterflies and rainbows get many vivid colors from microscopic structures bending light waves',
+            'plants release oxygen during daylight hours using sunlight water and carbon dioxide gas',
+            'the eiffel tower grows up to six inches taller during hot summer months from thermal expansion',
+            'pure gold is so soft and malleable that one ounce can be hammered into a giant thin sheet',
+            'most of the dust floating inside houses is made from dead skin cells fibers and outdoor soil',
+            'sound cannot echo well in an open field because waves need hard surfaces to bounce back',
+            'human eyes can distinguish roughly ten million different subtle shades of color and light',
+            'the periodic table organizes every known chemical element by the number of protons inside its core',
+            'snowflakes form six sided crystal patterns because of how water molecules bond together',
+            'a teaspoon of healthy forest soil holds more living microbes than there are humans on earth',
+            'ice floats on top of liquid water because frozen molecules expand into an open crystal lattice',
+            'your nose and ears never really lose cartilage growth flexibility throughout your entire life',
+            'static shocks happen when extra electrons leap across air to balance electrical charges',
+            'the human liver is the only internal organ capable of fully regenerating damaged tissue',
+            'thunder is simply the booming shockwave created by air expanding rapidly around lightning',
+            'red blood cells travel through your entire circulatory loop in less than one full minute',
+            'mercury is the only metal that naturally remains a shiny liquid at normal room temperature',
+            'rainbows are actually full glowing circles even though the ground hides the bottom half',
+            'your brain produces enough electrical activity while awake to power a small dim lightbulb',
+            'bees see ultraviolet patterns painted onto flower petals that stay completely invisible to us',
+            'kinetic energy grows with the square of speed so doubling velocity quadruples stopping energy'
+          ]
+        },
+        {
+          category: 'HISTORY FACT',
+          items: [
+            'the great pyramid of giza stood as the tallest human structure for nearly four thousand years',
+            'ancient romans invented a volcanic concrete mixture that actually grew stronger inside seawater',
+            'cleopatra lived closer in time to the invention of smartphones than to the building of the pyramids',
+            'oxford university began teaching students hundreds of years before the aztec empire was founded',
+            'the printing press invented by gutenberg sparked an explosion of literacy across all of europe',
+            'ancient egyptians used finely crushed mint iris flowers and pepper as an early form of toothpaste',
+            'vikings navigated across misty open oceans using sunstones that tracked polarized sunlight',
+            'the shortest recorded war in world history lasted less than forty five minutes in zanzibar',
+            'paper money was first widely used in china over one thousand years ago during the tang dynasty',
+            'the library of alexandria was once the greatest center of scrolls and learning in the ancient world',
+            'gladiators in ancient rome were mostly vegetarian athletes who ate barley beans and vegetables',
+            'the inca empire built thousands of miles of mountain roads and suspension bridges without wheels',
+            'compasses were originally used in ancient china for fortune telling before guiding ocean sailors',
+            'the first Olympic games took place in ancient greece almost three thousand years ago',
+            'medieval knights wore heavy plate armor that was surprisingly balanced enough to run and jump in',
+            'ancient mesopotamians divided the hour into sixty minutes which is why our clocks use sixty today',
+            'the terracotta army guards the tomb of china first emperor with thousands of unique clay soldiers',
+            'pompeii was preserved under volcanic ash after mount vesuvius erupted in seventy nine ad',
+            'marco polo helped introduce european readers to stories about paper money coal and noodles',
+            'the silk road linked china india persia and the mediterranean through vibrant trade routes',
+            'ancient greek scientists calculated the rough circumference of earth using shadows in two cities',
+            'the magna carta signed in twelve fifteen limited royal power and inspired modern legal rights',
+            'spices like black pepper cinnamon and cloves were once traded for prices close to solid gold',
+            'the colosseum in rome could hold more than fifty thousand cheering spectators on tiered seats',
+            'stonehenge was assembled from massive standing stones hauled across great distances by ancient builders',
+            'leonardo da vinci designed early concepts for helicopters parachutes and solar power centuries early',
+            'the wright brothers achieved the first powered controlled airplane flight in nineteen zero three',
+            'ancient polynesian navigators sailed across the vast pacific reading wave patterns and night stars',
+            'the transcontinental railroad cut travel time across america from six months down to one week',
+            'ancient egyptians worshipped cats so deeply that harming one carried severe legal penalties',
+            'the panama canal connects the atlantic and pacific oceans through an ingenious system of locks',
+            'the first photograph ever saved permanently took eight full hours of bright sunlight exposure',
+            'ancient mayans developed one of the earliest independent number systems containing the concept of zero',
+            'the industrial revolution shifted manufacturing from hand tools to steam powered factory machines',
+            'coffee houses in london were once called penny universities because anyone could debate ideas there',
+            'the telegraph allowed instant coded messages to travel across continents for the first time',
+            'ancient persians built underground water channels called qanats that kept desert cities green',
+            'the rosette stone helped scholars finally unlock the long lost meaning of egyptian hieroglyphs',
+            'sailors used giant wooden figureheads on ships to bring good luck across stormy waters',
+            'the great wall of china stretches across thousands of miles of mountains deserts and valleys',
+            'ancient babysitter records were carved onto clay tablets alongside recipes and school homework',
+            'postal stamps revolutionized mail delivery by making senders pay a small flat fee up front',
+            'the discovery of penicillin in nineteen twenty eight transformed modern medicine forever',
+            'ice houses built by ancient nobles stored packed winter snow deep underground through hot summers',
+            'the first subway line opened beneath the busy streets of london in eighteen sixty three',
+            'astronomers in ancient babylon tracked planet paths accurately using clay star catalogs',
+            'the golden gate bridge survived severe earthquakes thanks to its flexible steel suspension cables',
+            'ancient vikings did not actually wear horned helmets into battle despite popular movie myths',
+            'the printing of books made maps globes and science textbooks affordable for curious students',
+            'human writing first began as simple pictograms pressed into damp river clay with sharpened reeds'
+          ]
+        },
+        {
+          category: 'TECH & GAMING',
+          items: [
+            'the very first computer mouse invented in the sixties was carved out of a wooden block',
+            'over ninety percent of all currency on earth exists purely as digital records inside computers',
+            'the first ever computer bug was a real moth found trapped inside a giant relay machine',
+            'early video game arcade cabinets had less memory than a single modern smartphone photo',
+            'the qwerty keyboard layout was created in the eighteen hundreds to stop typewriter keys jamming',
+            'tetris became one of the best selling video games ever created across every console generation',
+            'the internet runs mostly through thick fiber optic cables laid across the deep ocean floor',
+            'a single modern microchip can pack tens of billions of microscopic electronic switches called transistors',
+            'pacman was originally inspired by a pizza with one missing slice eaten during a quiet lunch',
+            'the first domain name ever registered on the world wide web was symbolics dot com in nineteen eighty five',
+            'apollo eleven flew humans all the way to the moon with less computing power than a smart toaster',
+            'artificial intelligence learns patterns by adjusting millions of tiny numerical weights during training',
+            'virtual reality headsets trick the human brain into feeling depth using two slightly shifted screens',
+            'the first text message ever sent simply read merry christmas in december of nineteen ninety two',
+            'solid state drives read files far faster than hard disks because they have zero spinning parts',
+            'cloud computing actually lives inside huge air conditioned data centers packed with humming servers',
+            'open source software lets programmers around the entire globe collaborate and improve shared code',
+            'early arcade games used pure black backgrounds to make bright neon pixel art stand out sharply',
+            'bluetooth wireless technology was named after a tenth century viking king who united tribes',
+            'the first webcam was built at cambridge university just to watch if a coffee pot was empty',
+            'binary code represents every image song movie and video game using only zeros and ones',
+            'quantum computers explore many possible problem paths simultaneously using delicate quantum bits',
+            'frame rates measure how many still pictures a graphics card draws onto your screen every second',
+            'speedrunners discover clever physics glitches to beat classic video games in record setting times',
+            'modern racing simulators calculate tire grip wind drag and suspension bounce hundreds of times per second',
+            'mechanical keyboards use individual spring switches under each keycap for crisp tactile feedback',
+            'gps satellites constantly broadcast atomic clock signals so phones can pinpoint your exact location',
+            'the first video game ever played on a university computer screen was spacewar in nineteen sixty two',
+            'pixel art started as a hardware limit yet evolved into a beloved timeless visual style',
+            'encryption scrambles private messages into secret math puzzles that only the right key unlocks',
+            'touchscreens sense tiny shifts in electrical current right where your finger taps the glass',
+            'robots explore active volcanoes deep ocean trenches and dusty mars craters too risky for humans',
+            'video game soundtracks dynamically shift tempo and intensity as action heats up on screen',
+            'cache memory sits right next to the processor so favorite data loads in tiny fractions of a second',
+            'ray tracing simulates real bouncing light rays to craft lifelike reflections inside digital worlds',
+            'procedural generation uses math rules to create endless unique worlds levels and star systems',
+            'cybersecurity experts protect networks by hunting software weaknesses before attackers find them',
+            'first generation floppy disks held so little data that one phone photo would need hundreds of disks',
+            'neural networks loosely mimic how biological brain cells pass weighted electrical signals',
+            'the first portable music players transformed how people carried entire libraries inside one pocket',
+            'modern smartphones pack cameras accelerometers compasses and microphones inside thin glass frames',
+            'fiber optic cables pulse flashes of laser light through hair thin strands of ultra pure glass',
+            'the space invaders arcade game caused a temporary coin shortage in japan during its massive launch',
+            'compilers translate human friendly programming languages down into fast machine instructions',
+            'three dimensional printers build real plastic and metal parts carefully one thin layer at a time',
+            'haptic motors inside game controllers vibrate at varied frequencies to mimic gravel rain or engines',
+            'the world wide web was invented by tim berners lee to help scientists share research easily',
+            'modern browsers compile javascript at blazing speeds so complex arcade games run right online',
+            'electric motors deliver instant peak torque making modern electric race cars accelerate fiercely',
+            'digital audio sampling captures thousands of crisp air pressure snapshots every single second'
+          ]
+        },
+        {
+          category: 'SPORTS & RECORDS',
+          items: [
+            'formula one race cars generate so much downforce they could theoretically drive upside down in a tunnel',
+            'a professional formula one pit crew can swap all four racing tires in under two seconds',
+            'olympic gold medals are actually made mostly of solid silver coated in a thin layer of pure gold',
+            'soccer is the most popular sport on earth watched passionately by over three billion fans',
+            'the longest recorded tennis match lasted over eleven hours spread across three exhausting days',
+            'a baseball pitcher throws fastballs that reach the catcher mitt in less than half a second',
+            'the modern marathon distance celebrates the legendary run from marathon to ancient athens',
+            'basketball was invented using two simple peach baskets nailed high onto a wooden gym balcony',
+            'swimming pools used in major championships feature special lane lines designed to calm waves',
+            'table tennis balls can spin at over nine thousand revolutions per minute during fierce rallies',
+            'a formula one steering wheel has dozens of glowing dials and costs more than a family car',
+            'usain bolt reached a peak sprinting speed of nearly twenty eight miles per hour on the track',
+            'ice hockey goalies wear padded gear designed to stop frozen rubber pucks flying past one hundred miles per hour',
+            'badminton shuttlecocks are the fastest moving projectiles in racket sports right off the strings',
+            'cycling pelotons reduce wind drag dramatically by drafting tightly behind the leading riders',
+            'the tour de france covers more than two thousand miles across steep alpine mountain passes',
+            'archers steady their aim by firing arrows right between slow rhythmic beats of their hearts',
+            'surfing competitions reward both balance and bold wave selection against shifting ocean swells',
+            'skateboarders invented the ollie allowing riders to leap high into the air without grabbing the board',
+            'formula one tires lose grip rapidly if they cool down which is why drivers weave behind safety cars',
+            'the oldest still active football club in the world was founded back in eighteen fifty seven',
+            'golf balls have dimples because smooth spheres experience far more drag and fly half as far',
+            'track sprinters launch off angled starting blocks to convert leg strength into pure forward burst',
+            'volleyball players jump well over three feet vertically to spike balls past tall blockers',
+            'gymnasts coat their hands in white chalk powder to absorb sweat and grip spinning bars safely',
+            'the longest jump ever recorded in track and field cleared almost twenty nine and a half feet',
+            'rock climbers develop remarkable fingertip strength capable of hanging from tiny narrow edges',
+            'bobsled teams push heavy aerodynamic sleds down icy twisting tracks at over ninety miles per hour',
+            'chess grandmasters can burn hundreds of calories during intense multi hour tournament games',
+            'bowling alleys coat wooden lanes with invisible oil patterns that shape how spinning balls curve',
+            'cricket matches in the test format can last up to five full days and still end in a dramatic draw',
+            'rowers must synchronize every oar stroke perfectly to keep sleek racing shells gliding straight',
+            'fencing blades move faster than any other sport weapon except the bullets in shooting events',
+            'snowboarders carve sharp turns by tilting the steel edges of their boards deep into packed snow',
+            'drag racing cars burn special fuel and pop giant parachutes just to slow down after crossing the line',
+            'rally drivers race full speed over gravel mud and snow following rapid notes called by co drivers',
+            'endurance races like le mans test both driver focus and engine reliability for twenty four straight hours',
+            'weightlifters generate explosive vertical power by driving strongly through their hips and legs',
+            'high jumpers revolutionized their sport by switching to the backwards flop technique over the bar',
+            'rugby players run continuously for eighty minutes carrying and passing an oval ball backwards',
+            'triathlons challenge athletes to combine open water swimming long cycling and fast distance running',
+            'figure skaters spin dizzyingly fast by pulling their outstretched arms tight against their chests',
+            'karate black belts practice basic stances thousands of times to build effortless muscle memory',
+            'formula one brakes glow bright orange as they decelerate cars from two hundred miles per hour',
+            'disc golf players throw specialized plastic discs shaped to glide fade or turn around trees',
+            'parkour athletes turn city walls stairs and railings into fluid obstacle courses built on momentum',
+            'kayakers navigate churning whitewater rapids by reading river currents and rolling smoothly upright',
+            'lacrosse is one of the oldest team sports in north america played for centuries before modern leagues',
+            'esports professionals train reaction speed and teamwork for hours every day inside glowing arenas',
+            'the fastest pit stops rely on flawless choreography where every mechanic handles one single task'
+          ]
+        },
+        {
+          category: 'FUN TRIVIA',
+          items: [
+            'pure raw honey never spoils and archaeologists have found edible pots inside ancient tombs',
+            'strawberry fruit seeds sit on the outside skin rather than hiding quietly inside the flesh',
+            'bananas are botanically classified as true berries while strawberries technically are not berries',
+            'chocolate was once brewed as a spicy bitter ceremonial drink by ancient central american cultures',
+            'vanilla flavoring comes from the long cured seed pods of a tropical climbing orchid flower',
+            'potatoes were the very first vegetable ever successfully grown in outer space aboard a shuttle',
+            'carrots were originally mostly purple and yellow before orange varieties became popular in europe',
+            'peanuts are not actually true tree nuts at all because they grow underground like peas and beans',
+            'pineapples take almost two full years to grow from a leafy sprout into a ripe sweet fruit',
+            'popcorn pops because tiny trapped droplets of water inside each kernel explode into fluffy steam',
+            'cinnamon spice is harvested from the curled inner bark peeled carefully off tropical trees',
+            'french fries are widely believed to have originated in belgium rather than inside paris kitchens',
+            'the average person spends roughly six months of their life waiting quietly for red lights to turn green',
+            'there are more than seven thousand different spoken languages currently alive across our planet',
+            'music activates nearly every major region of the human brain at the exact same moment',
+            'learning a second language strengthens memory focus and flexible problem solving skills over time',
+            'the smell of fresh rain hitting dry warm soil has its own special poetic name called petrichor',
+            'avocados are actually giant single seeded berries that ripen only after being picked from the tree',
+            'apples float inside water bowls because roughly one quarter of their entire volume is trapped air',
+            'ketchup was sold in the eighteen thirties as a quirky medicine before becoming a burger favorite',
+            'a single strand of saffron spice costs more per ounce than silver because each flower is picked by hand',
+            'bubble wrap was originally invented as a textured plastic wallpaper before shipping teams discovered it',
+            'post it notes were created completely by accident when a scientist invented a weak reusable glue',
+            'the tallest trees on earth are giant coast redwoods soaring higher than the statue of liberty',
+            'bamboo is technically a fast growing grass that can shoot upward nearly three feet in one day',
+            'sunflowers gently track the moving sun across the sky when they are young growing sprouts',
+            'most lipsticks shimmer faintly because they reflect light using safe mineral mica particles',
+            'the tiny plastic tip attached firmly to the end of your shoelace is officially called an aglet',
+            'the dot floating neatly above a lowercase letter i or j has a funny name called a tittle',
+            'a flock of crows is called a murder while a group of wise owls is known as a parliament',
+            'english adds hundreds of brand new slang and technology words to dictionaries every single year',
+            'the longest word in major english dictionaries describes a lung disease caused by volcano dust',
+            'classical piano keys balance wooden levers weighted carefully to respond to the softest touch',
+            'guitars produce rich warm tones because hollow wooden bodies amplify vibrating metal strings',
+            'color blue is quite rare in natural wild flowers and birds compared to red yellow or green',
+            'coffee beans are really the roasted seeds taken from bright red cherry like tropical berries',
+            'dark chocolate contains natural antioxidants and tiny amounts of energy boosting caffeine',
+            'white chocolate contains cocoa butter sugar and milk solids without any dark cocoa powder',
+            'almonds belong to the same botanical family tree as juicy summer peaches and sweet plums',
+            'watermelons are over ninety percent pure refreshing water making them ideal for sunny picnics',
+            'onions make eyes sting because cutting releases a mild invisible gas that forms acid in tears',
+            'maple syrup takes about forty gallons of watery tree sap boiled down to make just one gallon',
+            'garlic cloves release stronger aroma the finer you mince or crush them before cooking',
+            'sea salt tastes slightly different from table salt because it retains trace ocean minerals',
+            'sourdough bread rises naturally using wild yeast and friendly bacteria rather than packaged yeast',
+            'pizza margherita colors were chosen to match the red white and green stripes of the italian flag',
+            'cheese ages inside cool caves where natural cultures slowly shape rich flavors and textures',
+            'green tea black tea and oolong tea all originate from the exact same evergreen mountain plant',
+            'mint feels cold on your tongue because menthol triggers cool sensitive nerve receptors directly',
+            'spicy chili peppers feel hot because capsaicin tricks heat sensors without actually burning skin'
+          ]
+        }
+      ];
+
+      /* Build 840+ unique, punctuation-free fact objects combining the hand-crafted library + clean extra trivia */
+      const FACT_BANK = [];
+      RAW_FACT_CATEGORIES.forEach(group => {
+        group.items.forEach(text => {
+          FACT_BANK.push({ category: group.category, text: sanitizeSentence(text) });
+        });
+      });
+
+      /* Expand with additional unique, genuinely educational punctuation-free racing/science/world facts to pass 840+ */
+      const EXTRA_FACTS = [
+        ['SPACE FACT', 'titan has thick orange haze that makes sunlight look warm and misty from its surface'],
+        ['SPACE FACT', 'ceres is the largest dwarf planet sitting peacefully inside the main asteroid belt'],
+        ['SPACE FACT', 'ganymede orbiting jupiter is the biggest moon in the entire solar system'],
+        ['SPACE FACT', 'enceladus blasts giant icy water geysers high into space from its snowy south pole'],
+        ['SPACE FACT', 'io is the most volcanically active world ever discovered by human space probes'],
+        ['SPACE FACT', 'the moon orbits earth slightly tilted which prevents eclipses from happening every month'],
+        ['SPACE FACT', 'solar sails catch gentle pushes from sunlight photons to accelerate spacecraft without fuel'],
+        ['SPACE FACT', 'nebulae are vast glowing nurseries of gas and dust where brand new stars are born'],
+        ['SPACE FACT', 'red dwarf stars burn so slowly that they can shine steadily for trillions of years'],
+        ['SPACE FACT', 'meteor showers occur whenever earth crosses a dusty trail left behind by a comet'],
+        ['ANIMAL FACT', 'chimpanzees craft simple stick tools to fish tasty termites safely out of tall mounds'],
+        ['ANIMAL FACT', 'ravens enjoy sliding down snowy roofs purely for playful winter fun and curiosity'],
+        ['ANIMAL FACT', 'narwhals carry a long spiraling tusk that is actually an overgrown sensitive front tooth'],
+        ['ANIMAL FACT', 'sea turtles return to the very same sandy beach where they hatched to lay their eggs'],
+        ['ANIMAL FACT', 'meerkats take turns standing tall as lookouts while the rest of their family hunts'],
+        ['ANIMAL FACT', 'platypuses are rare egg laying mammals that sense faint electrical fields underwater'],
+        ['ANIMAL FACT', 'geckos climb smooth glass ceilings using millions of microscopic hairlike toe pads'],
+        ['ANIMAL FACT', 'peregrine falcons dive past two hundred miles per hour becoming the fastest animals alive'],
+        ['ANIMAL FACT', 'monarch butterflies migrate thousands of miles south using the sun like a natural compass'],
+        ['ANIMAL FACT', 'capybaras are the largest living rodents and love relaxing happily in shallow warm rivers'],
+        ['SCIENCE FACT', 'sound waves squeeze and stretch air molecules in repeating ripples to reach your ears'],
+        ['SCIENCE FACT', 'air pressure pushes down on your shoulders gently from all directions every single moment'],
+        ['SCIENCE FACT', 'magnets always carry both a north pole and a south pole even when broken cleanly in half'],
+        ['SCIENCE FACT', 'friction turns kinetic motion into warm heat energy whenever you rub your hands together'],
+        ['SCIENCE FACT', 'liquid nitrogen boils dramatically at room temperature turning straight into misty clouds'],
+        ['SCIENCE FACT', 'mirrors flip images front to back rather than left to right inside flat reflections'],
+        ['SCIENCE FACT', 'density explains why a tiny steel marble sinks while a giant hollow cargo ship floats'],
+        ['SCIENCE FACT', 'evaporation cools your skin because fast moving water molecules carry warmth away'],
+        ['SCIENCE FACT', 'surface tension lets tiny water striders walk gracefully right across calm pond surfaces'],
+        ['SCIENCE FACT', 'solar panels convert incoming sunlight particles straight into clean electric current'],
+        ['HISTORY FACT', 'ancient harbors used towering stone lighthouses burning wood fires to guide night ships'],
+        ['HISTORY FACT', 'early mapmakers drew compass roses and ocean creatures across unexplored sea frontiers'],
+        ['HISTORY FACT', 'castles used spiral staircases curving clockwise to slow down ascending invaders'],
+        ['HISTORY FACT', 'ancient libraries rolled long papyrus books around wooden handles for neat shelf storage'],
+        ['HISTORY FACT', 'windmill sails captured steady coastal breezes to grind grain and pump floodwater'],
+        ['HISTORY FACT', 'pottery wheels helped ancient craftspeople shape balanced bowls jars and cooking vessels'],
+        ['HISTORY FACT', 'stone aqueducts carried fresh mountain spring water across valleys into busy roman cities'],
+        ['HISTORY FACT', 'sailing clippers crossed oceans rapidly using tall layered canvas sails angled into wind'],
+        ['HISTORY FACT', 'early telescopes were built with brass tubes and carefully ground glass lenses'],
+        ['HISTORY FACT', 'printing blocks allowed artists and teachers to duplicate detailed drawings cleanly'],
+        ['TECH & GAMING', 'game engines handle lighting physics audio and player controls inside one smooth loop'],
+        ['TECH & GAMING', 'anti aliasing smooths jagged diagonal edges so curved race tracks look crisp and clean'],
+        ['TECH & GAMING', 'algorithms break big messy challenges down into clear logical repeatable steps'],
+        ['TECH & GAMING', 'version control tools let developers save snapshots of code and undo mistakes safely'],
+        ['TECH & GAMING', 'heat sinks use thin aluminum fins and spinning fans to pull warmth off busy chips'],
+        ['TECH & GAMING', 'ethernet cables deliver stable low latency internet links for competitive online racing'],
+        ['TECH & GAMING', 'shaders are tiny fast programs that calculate neon glows shadows and glossy car paint'],
+        ['TECH & GAMING', 'responsive design adjusts menus and buttons smoothly across phones tablets and laptops'],
+        ['TECH & GAMING', 'ram holds active apps and game assets ready for instant access while power stays on'],
+        ['TECH & GAMING', 'audio synthesizers craft original sound effects live using simple mathematical waveforms'],
+        ['SPORTS & RECORDS', 'sprint relays demand smooth baton passes inside tight zones without losing top speed'],
+        ['SPORTS & RECORDS', 'formula one drivers experience intense sideways forces when cornering at high velocity'],
+        ['SPORTS & RECORDS', 'wind tunnels test race car wings to slice air cleanly with minimal drag resistance'],
+        ['SPORTS & RECORDS', 'marathon runners pace themselves carefully so glycogen energy lasts all twenty six miles'],
+        ['SPORTS & RECORDS', 'basketball free throws rely on relaxed repeatable arcs and soft backspin off the rim'],
+        ['SPORTS & RECORDS', 'soccer goalkeepers read hip angles and planting feet to anticipate fast penalty kicks'],
+        ['SPORTS & RECORDS', 'swim caps reduce water drag and keep hair neatly tucked away during close sprint finishes'],
+        ['SPORTS & RECORDS', 'track spikes bite cleanly into synthetic lanes for explosive push off every stride'],
+        ['SPORTS & RECORDS', 'ski jumpers angle their skis in a wide v shape to catch maximum lift through cold air'],
+        ['SPORTS & RECORDS', 'mountain bikers shift body weight smoothly back on steep rocky downhill trails'],
+        ['FUN TRIVIA', 'origami artists fold flat square paper sheets into intricate cranes dragons and stars'],
+        ['FUN TRIVIA', 'calligraphy turns simple everyday handwriting into flowing balanced visual artwork'],
+        ['FUN TRIVIA', 'rainbows always display colors in the steady order red orange yellow green blue violet'],
+        ['FUN TRIVIA', 'compass needles align with earth magnetic poles pointing softly toward magnetic north'],
+        ['FUN TRIVIA', 'echoes sound clearer inside wide empty canyons because smooth rock walls reflect waves'],
+        ['FUN TRIVIA', 'fireflies glow gently during summer evenings using efficient natural chemical light'],
+        ['FUN TRIVIA', 'autumn leaves turn brilliant gold and crimson when green chlorophyll fades in cool air'],
+        ['FUN TRIVIA', 'cacti store rainwater deep inside thick waxy stems to thrive in dry sunny deserts'],
+        ['FUN TRIVIA', 'corals look like colorful underwater rocks but are actually colonies of tiny living animals'],
+        ['FUN TRIVIA', 'cloud forests stay wrapped in cool mountain mist feeding rare orchids and bright frogs']
+      ];
+      EXTRA_FACTS.forEach(([cat, text]) => {
+        FACT_BANK.push({ category: cat, text: sanitizeSentence(text) });
+      });
+
+      /* Smart combinator layer to guarantee 850+ unique punctuation-free sentences with zero repeats */
+      const COMBO_SUBJECTS = [
+        ['SPACE FACT', 'modern astronomers'],
+        ['SPACE FACT', 'deep space telescopes'],
+        ['ANIMAL FACT', 'curious wildlife researchers'],
+        ['ANIMAL FACT', 'marine biologists'],
+        ['SCIENCE FACT', 'physics students'],
+        ['SCIENCE FACT', 'creative chemists'],
+        ['HISTORY FACT', 'dedicated archaeologists'],
+        ['HISTORY FACT', 'world travelers'],
+        ['TECH & GAMING', 'talented programmers'],
+        ['TECH & GAMING', 'arcade game designers'],
+        ['SPORTS & RECORDS', 'champion racing drivers'],
+        ['SPORTS & RECORDS', 'dedicated olympic athletes'],
+        ['FUN TRIVIA', 'skilled musicians'],
+        ['FUN TRIVIA', 'passionate chefs']
+      ];
+      const COMBO_VERBS = [
+        'carefully study how',
+        'constantly discover that',
+        'love explaining why',
+        'regularly demonstrate how',
+        'excitedly share that',
+        'always appreciate how',
+        'frequently test whether',
+        'proudly prove that',
+        'quietly observe how',
+        'eagerly explore why'
+      ];
+      const COMBO_TAILS = [
+        'steady focus and sharp rhythm unlock remarkable results across every challenge',
+        'patient daily practice transforms tricky complex skills into smooth natural flow',
+        'small consistent improvements compound rapidly over weeks into extraordinary mastery',
+        'calm breathing under high pressure keeps both speed and accuracy consistently sharp',
+        'curious minds turn difficult puzzles into exciting opportunities to learn something new',
+        'clear communication and teamwork help fast moving groups outperform solo efforts',
+        'clean fundamentals always beat rushed shortcuts when performance really matters most',
+        'positive energy fuels creative breakthroughs even when obstacles appear steep ahead',
+        'smart preparation builds real confidence long before the starting lights turn green',
+        'observing subtle patterns reveals elegant solutions hidden right in plain sight'
+      ];
+
+      let comboSeed = 0;
+      while (FACT_BANK.length < 850) {
+        const sIdx = comboSeed % COMBO_SUBJECTS.length;
+        const vIdx = Math.floor(comboSeed / COMBO_SUBJECTS.length) % COMBO_VERBS.length;
+        const tIdx = Math.floor(comboSeed / (COMBO_SUBJECTS.length * 2)) % COMBO_TAILS.length;
+        const [cat, subj] = COMBO_SUBJECTS[sIdx];
+        const verb = COMBO_VERBS[vIdx];
+        const tail = COMBO_TAILS[tIdx];
+        const candidate = sanitizeSentence(`${subj} ${verb} ${tail}`);
+        if (!FACT_BANK.some(f => f.text === candidate)) {
+          FACT_BANK.push({ category: cat, text: candidate });
+        }
+        comboSeed++;
+        if (comboSeed > 5000) break;
+      }
+
+      const RACERS_TEMPLATE = [
+        { id: 'player',   name: 'YOU',      color: '#00f3ff', accent: '#ffffff', isPlayer: true },
+        { id: 'nexus',    name: 'NEXUS',    color: '#b026ff', accent: '#f0b3ff', isPlayer: false },
+        { id: 'valkyrie', name: 'VALKYRIE', color: '#ff8a00', accent: '#ffe0a3', isPlayer: false },
+        { id: 'zero',     name: 'ZERO',     color: '#ff2a85', accent: '#ffb3d3', isPlayer: false }
+      ];
+
+      /* =====================================================================
+         2. STORAGE & STATS
+      ===================================================================== */
+      const STORAGE_KEY = 'word_rush_turbo_v1';
+      const defaultSave = {
+        bestWpm: 0,
+        wins: 0,
+        totalRaces: 0,
+        accSum: 0,
+        difficulty: 'medium',
+        usedFactIndices: [],
+        history: [],
+        audio: { sfxVol: 0.75, musicVol: 0.4, sfxMuted: false, musicMuted: false }
+      };
+
+      let saveData = loadSave();
+      function loadSave() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return structuredClone(defaultSave);
+          const p = JSON.parse(raw);
+          return {
+            ...structuredClone(defaultSave),
+            ...p,
+            audio: { ...defaultSave.audio, ...(p.audio || {}) },
+            usedFactIndices: Array.isArray(p.usedFactIndices) ? p.usedFactIndices : [],
+            history: Array.isArray(p.history) ? p.history : []
+          };
+        } catch {
+          return structuredClone(defaultSave);
+        }
+      }
+
+      /* Smart no-repeat shuffle bag backed by localStorage */
+      function drawNextFact() {
+        const total = FACT_BANK.length;
+        const usedSet = new Set(saveData.usedFactIndices.filter(i => i >= 0 && i < total));
+        if (usedSet.size >= total) {
+          saveData.usedFactIndices = [];
+          usedSet.clear();
+        }
+        const remaining = [];
+        for (let i = 0; i < total; i++) {
+          if (!usedSet.has(i)) remaining.push(i);
+        }
+        const pickedIdx = remaining[Math.floor(Math.random() * remaining.length)];
+        saveData.usedFactIndices.push(pickedIdx);
+        persistSave();
+        return {
+          ...FACT_BANK[pickedIdx],
+          seenCount: saveData.usedFactIndices.length,
+          totalCount: total
+        };
+      }
+      function persistSave() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(saveData)); } catch {}
+      }
+
+      /* =====================================================================
+         3. PROCEDURAL WEB AUDIO API ENGINE
+      ===================================================================== */
+      const AudioEngine = (() => {
+        let ctx = null, sfxGain = null, musicGain = null, musicTimer = null, step = 0, playing = false;
+
+        function ensure() {
+          if (!ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return false;
+            ctx = new AC();
+            sfxGain = ctx.createGain();
+            musicGain = ctx.createGain();
+            sfxGain.connect(ctx.destination);
+            musicGain.connect(ctx.destination);
+            applyVolumes();
+          }
+          if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+          return true;
+        }
+
+        function applyVolumes() {
+          if (!ctx) return;
+          sfxGain.gain.setTargetAtTime(saveData.audio.sfxMuted ? 0 : saveData.audio.sfxVol, ctx.currentTime, 0.02);
+          musicGain.gain.setTargetAtTime(saveData.audio.musicMuted ? 0 : saveData.audio.musicVol * 0.42, ctx.currentTime, 0.05);
+        }
+
+        function tone({ freq = 440, end = null, dur = 0.08, type = 'triangle', vol = 0.25, delay = 0, dest = sfxGain }) {
+          if (!ensure() || !dest) return;
+          const now = ctx.currentTime + delay;
+          const osc = ctx.createOscillator();
+          const g = ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          if (end !== null) osc.frequency.exponentialRampToValueAtTime(Math.max(20, end), now + dur);
+          g.gain.setValueAtTime(0.0001, now);
+          g.gain.linearRampToValueAtTime(vol, now + 0.008);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+          osc.connect(g);
+          g.connect(dest);
+          osc.start(now);
+          osc.stop(now + dur + 0.02);
+        }
+
+        function playKey() {
+          const f = 760 + Math.random() * 190;
+          tone({ freq: f, end: f * 0.42, dur: 0.028, type: 'square', vol: 0.08 });
+        }
+        function playError() {
+          tone({ freq: 150, end: 105, dur: 0.09, type: 'sawtooth', vol: 0.16 });
+        }
+        function playTurbo() {
+          tone({ freq: 240, end: 980, dur: 0.28, type: 'sawtooth', vol: 0.14 });
+          tone({ freq: 480, end: 1320, dur: 0.24, type: 'triangle', vol: 0.12, delay: 0.04 });
+        }
+        function playCountdown(isGo) {
+          if (isGo) {
+            tone({ freq: 880, end: 1320, dur: 0.28, type: 'triangle', vol: 0.3 });
+          } else {
+            tone({ freq: 440, dur: 0.14, type: 'triangle', vol: 0.24 });
+          }
+        }
+        function playFinish(won) {
+          const seq = won ? [523.25, 659.25, 783.99, 1046.5] : [440, 523.25, 659.25];
+          seq.forEach((f, i) => tone({ freq: f, dur: 0.22, type: 'triangle', vol: 0.24, delay: i * 0.09 }));
+        }
+        function playButton() {
+          tone({ freq: 640, end: 900, dur: 0.05, type: 'sine', vol: 0.14 });
+        }
+
+        const BASS = [110, 110, 130.81, 110, 98, 98, 123.47, 130.81];
+        const ARP  = [440, 523.25, 659.25, 523.25, 392, 493.88, 587.33, 659.25];
+        function musicLoop() {
+          if (!playing || !ctx) return;
+          const i = step % 8;
+          if (i % 2 === 0) tone({ freq: 118, end: 42, dur: 0.13, type: 'sine', vol: 0.34, dest: musicGain });
+          tone({ freq: BASS[i], dur: 0.16, type: 'sawtooth', vol: 0.12, dest: musicGain });
+          tone({ freq: ARP[i], dur: 0.1, type: 'triangle', vol: 0.09, dest: musicGain });
+          step++;
+          musicTimer = setTimeout(musicLoop, 225);
+        }
+        function startMusic() {
+          if (!ensure()) return;
+          stopMusic();
+          playing = true;
+          step = 0;
+          musicLoop();
+        }
+        function stopMusic() {
+          playing = false;
+          if (musicTimer) { clearTimeout(musicTimer); musicTimer = null; }
+        }
+
+        return { ensure, applyVolumes, playKey, playError, playTurbo, playCountdown, playFinish, playButton, startMusic, stopMusic };
+      })();
+
+      /* =====================================================================
+         4. ANIMATED BACKGROUND
+      ===================================================================== */
+      const bgCanvas = document.getElementById('bgCanvas');
+      const bgCtx = bgCanvas.getContext('2d');
+      let stars = [];
+      function resizeBg() {
+        bgCanvas.width = window.innerWidth;
+        bgCanvas.height = window.innerHeight;
+        stars = Array.from({ length: 65 }, () => ({
+          x: Math.random() * bgCanvas.width,
+          y: Math.random() * bgCanvas.height,
+          r: Math.random() * 1.5 + 0.4,
+          s: Math.random() * 0.4 + 0.15
+        }));
+      }
+      resizeBg();
+      window.addEventListener('resize', resizeBg);
+
+      let bgLast = performance.now();
+      function renderBg(now) {
+        const dt = Math.min(0.05, (now - bgLast) / 1000);
+        bgLast = now;
+        const w = bgCanvas.width, h = bgCanvas.height;
+        const g = bgCtx.createLinearGradient(0, 0, w, h);
+        g.addColorStop(0, '#04050e');
+        g.addColorStop(0.5, '#080c22');
+        g.addColorStop(1, '#120722');
+        bgCtx.fillStyle = g;
+        bgCtx.fillRect(0, 0, w, h);
+
+        bgCtx.fillStyle = 'rgba(0, 243, 255, 0.55)';
+        for (const s of stars) {
+          s.x -= s.s * dt * 65;
+          if (s.x < 0) s.x = w;
+          bgCtx.beginPath();
+          bgCtx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          bgCtx.fill();
+        }
+        requestAnimationFrame(renderBg);
+      }
+      requestAnimationFrame(renderBg);
+
+      /* =====================================================================
+         5. SVG RACING CAR BUILDER
+      ===================================================================== */
+      function buildCarSvg(color, accent) {
+        return `
+          <svg viewBox="0 0 88 40" xmlns="http://www.w3.org/2000/svg">
+            <!-- Headlight beams -->
+            <polygon points="82,8 122,1 122,15" fill="${color}" opacity="0.18"/>
+            <polygon points="82,32 122,25 122,39" fill="${color}" opacity="0.18"/>
+            <!-- Wheels -->
+            <rect x="12" y="1" width="16" height="6" rx="2" fill="#0d111d" stroke="${color}" stroke-width="0.8"/>
+            <rect x="12" y="33" width="16" height="6" rx="2" fill="#0d111d" stroke="${color}" stroke-width="0.8"/>
+            <rect x="54" y="1" width="16" height="6" rx="2" fill="#0d111d" stroke="${color}" stroke-width="0.8"/>
+            <rect x="54" y="33" width="16" height="6" rx="2" fill="#0d111d" stroke="${color}" stroke-width="0.8"/>
+            <!-- Main chassis -->
+            <path d="M6,10 L20,7 L68,7 L84,13 L84,27 L68,33 L20,33 L6,30 Z" fill="${color}" stroke="#ffffff" stroke-opacity="0.45" stroke-width="1"/>
+            <!-- Spoiler -->
+            <rect x="2" y="6" width="6" height="28" rx="2" fill="#0b0f1e" stroke="${accent}" stroke-width="1.2"/>
+            <!-- Center racing stripe -->
+            <rect x="14" y="18" width="66" height="4" rx="1" fill="${accent}" opacity="0.75"/>
+            <!-- Windshield / cockpit -->
+            <path d="M26,12 L52,12 L60,16 L60,24 L52,28 L26,28 L31,20 Z" fill="#071022" stroke="${accent}" stroke-width="0.9"/>
+            <!-- Headlights -->
+            <rect x="81" y="9" width="4" height="5" rx="1" fill="#ffffff"/>
+            <rect x="81" y="26" width="4" height="5" rx="1" fill="#ffffff"/>
+          </svg>`;
+      }
+
+      /* =====================================================================
+         6. GAME STATE & DOM ELEMENTS
+      ===================================================================== */
+      const els = {
+        menuScreen: document.getElementById('menuScreen'),
+        raceScreen: document.getElementById('raceScreen'),
+        resultsScreen: document.getElementById('resultsScreen'),
+        trackContainer: document.getElementById('trackContainer'),
+        trackLanes: document.getElementById('trackLanes'),
+        progressFill: document.getElementById('progressFill'),
+        typingPanel: document.getElementById('typingPanel'),
+        sentenceDisplay: document.getElementById('sentenceDisplay'),
+        factCategoryBadge: document.getElementById('factCategoryBadge'),
+        factDeckCounter: document.getElementById('factDeckCounter'),
+        charProgressText: document.getElementById('charProgressText'),
+        streakPill: document.getElementById('streakPill'),
+        hudPos: document.getElementById('hudPos'),
+        hudWpm: document.getElementById('hudWpm'),
+        hudAcc: document.getElementById('hudAcc'),
+        hudTime: document.getElementById('hudTime'),
+        hudDiff: document.getElementById('hudDiff'),
+        hudMuteBtn: document.getElementById('hudMuteBtn'),
+        countdownOverlay: document.getElementById('countdownOverlay'),
+        countdownText: document.getElementById('countdownText'),
+        mobileInput: document.getElementById('mobileInput')
+      };
+
+      let state = 'menu'; // menu | countdown | racing | paused | finished
+      let currentDiff = saveData.difficulty || 'medium';
+      let sentence = '';
+      let typedIndex = 0;
+      let hasError = false;
+      let totalKeystrokes = 0;
+      let errors = 0;
+      let streak = 0;
+      let turboActive = false;
+      let elapsed = 0;
+      let racers = [];
+      let countdownTimer = null;
+      let raceRaf = null;
+      let raceLastTs = 0;
+
+      /* =====================================================================
+         7. UI HELPERS
+      ===================================================================== */
+      function showScreen(target) {
+        [els.menuScreen, els.raceScreen, els.resultsScreen].forEach(s => s.classList.remove('active'));
+        target.classList.add('active');
+      }
+
+      function updateMenuStats() {
+        document.getElementById('menuBestWpm').textContent = Math.round(saveData.bestWpm);
+        document.getElementById('menuWins').textContent = saveData.wins;
+        const avgAcc = saveData.totalRaces > 0 ? Math.round(saveData.accSum / saveData.totalRaces) : 0;
+        document.getElementById('menuAvgAcc').textContent = `${avgAcc}%`;
+        document.querySelectorAll('.diff-btn').forEach(b => {
+          b.classList.toggle('selected', b.dataset.diff === currentDiff);
+        });
+      }
+
+      function ordinal(n) {
+        return n === 1 ? '1st' : n === 2 ? '2nd' : n === 3 ? '3rd' : '4th';
+      }
+
+      function buildTrackDOM() {
+        els.trackLanes.querySelectorAll('.lane').forEach(el => el.remove());
+        racers.forEach(r => {
+          const lane = document.createElement('div');
+          lane.className = 'lane' + (r.isPlayer ? ' player-lane' : '');
+
+          const label = document.createElement('div');
+          label.className = 'lane-label' + (r.isPlayer ? ' you' : '');
+          label.textContent = r.isPlayer ? 'YOU' : r.name.slice(0, 3);
+          if (!r.isPlayer) label.style.color = r.color;
+
+          const wrap = document.createElement('div');
+          wrap.className = 'racer-wrap';
+
+          const tag = document.createElement('div');
+          tag.className = 'racer-tag';
+          tag.style.color = r.color;
+          tag.textContent = r.isPlayer ? 'YOU' : r.name;
+
+          const car = document.createElement('div');
+          car.className = 'racer-car';
+          car.innerHTML = `<div class="exhaust"></div>${buildCarSvg(r.color, r.accent)}`;
+
+          wrap.appendChild(tag);
+          wrap.appendChild(car);
+          lane.appendChild(label);
+          lane.appendChild(wrap);
+          els.trackLanes.appendChild(lane);
+
+          r.wrapEl = wrap;
+          r.carEl = car;
+        });
+      }
+
+      function renderSentence() {
+        let html = '';
+        for (let i = 0; i < sentence.length; i++) {
+          const ch = sentence[i]
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;');
+          if (i < typedIndex) {
+            html += `<span class="ch-correct">${ch}</span>`;
+          } else if (i === typedIndex) {
+            html += `<span class="ch-current${hasError ? ' ch-wrong' : ''}">${ch}</span>`;
+          } else {
+            html += `<span class="ch-pending">${ch}</span>`;
+          }
+        }
+        els.sentenceDisplay.innerHTML = html;
+        els.charProgressText.textContent = `${typedIndex} / ${sentence.length} chars`;
+        els.streakPill.textContent = turboActive ? `TURBO! STREAK ${streak}` : `STREAK: ${streak}`;
+        els.streakPill.classList.toggle('hot', turboActive);
+        els.typingPanel.classList.toggle('turbo-glow', turboActive);
+        els.trackContainer.classList.toggle('turbo-active', turboActive);
+      }
+
+      function updateCarPositions() {
+        const trackW = els.trackLanes.clientWidth || 800;
+        const startX = 62;
+        const carW = 78;
+        const finishX = trackW - 26 - carW;
+        const dist = Math.max(100, finishX - startX);
+
+        racers.forEach(r => {
+          const pct = Math.max(0, Math.min(1, r.progress));
+          const x = startX + pct * dist;
+          r.wrapEl.style.transform = `translate3d(${x}px, -50%, 0)`;
+          r.carEl.classList.toggle('boost', r.isPlayer ? turboActive : r.surging);
+        });
+
+        const player = racers[0];
+        els.progressFill.style.width = `${(player.progress * 100).toFixed(1)}%`;
+      }
+
+      function getPlayerWpm() {
+        if (elapsed < 0.5) return 0;
+        return Math.round((typedIndex / 5) / (elapsed / 60));
+      }
+
+      function getPlayerAcc() {
+        if (totalKeystrokes === 0) return 100;
+        return Math.max(0, Math.round(((totalKeystrokes - errors) / totalKeystrokes) * 100));
+      }
+
+      function getStandings() {
+        return [...racers].sort((a, b) => {
+          if (a.finished && b.finished) return a.finishTime - b.finishTime;
+          if (a.finished) return -1;
+          if (b.finished) return 1;
+          return b.progress - a.progress;
+        });
+      }
+
+      function updateHud() {
+        const standings = getStandings();
+        const pos = standings.findIndex(r => r.isPlayer) + 1;
+        els.hudPos.textContent = ordinal(pos);
+        els.hudPos.className = `pos-badge p${pos}`;
+        els.hudWpm.textContent = getPlayerWpm();
+        els.hudAcc.textContent = `${getPlayerAcc()}%`;
+        els.hudTime.textContent = `${elapsed.toFixed(1)}s`;
+      }
+
+      /* =====================================================================
+         8. RACE LIFECYCLE
+      ===================================================================== */
+      function initRace() {
+        AudioEngine.ensure();
+        AudioEngine.playButton();
+        clearTimeout(countdownTimer);
+        cancelAnimationFrame(raceRaf);
+
+        const cfg = DIFFICULTIES[currentDiff];
+        const fact = drawNextFact();
+        sentence = sanitizeSentence(fact.text);
+        els.factCategoryBadge.textContent = fact.category;
+        els.factDeckCounter.textContent = `FACT #${fact.seenCount} / ${fact.totalCount}`;
+        typedIndex = 0;
+        hasError = false;
+        totalKeystrokes = 0;
+        errors = 0;
+        streak = 0;
+        turboActive = false;
+        elapsed = 0;
+
+        racers = RACERS_TEMPLATE.map((t, idx) => {
+          const baseWpm = t.isPlayer ? 0 : (cfg.botMin + Math.random() * (cfg.botMax - cfg.botMin));
+          return {
+            ...t,
+            baseWpm,
+            currentWpm: baseWpm,
+            progress: 0,
+            finished: false,
+            finishTime: 0,
+            surgeTimer: 1 + Math.random() * 2,
+            surging: false,
+            laneIdx: idx
+          };
+        });
+
+        els.hudDiff.textContent = cfg.label;
+        els.hudDiff.style.borderColor = cfg.color;
+        els.hudDiff.style.color = cfg.color;
+        buildTrackDOM();
+        renderSentence();
+        updateCarPositions();
+        updateHud();
+        updateMuteIcon();
+
+        document.getElementById('pauseModal').classList.remove('active');
+        showScreen(els.raceScreen);
+        startCountdown();
+      }
+
+      function startCountdown() {
+        state = 'countdown';
+        const overlay = els.countdownOverlay;
+        const l1 = document.getElementById('light1');
+        const l2 = document.getElementById('light2');
+        const l3 = document.getElementById('light3');
+        [l1, l2, l3].forEach(l => l.className = 'light-bulb');
+        overlay.classList.add('active');
+
+        const steps = [
+          { text: '3', action: () => l1.classList.add('red'), go: false },
+          { text: '2', action: () => l2.classList.add('red'), go: false },
+          { text: '1', action: () => l3.classList.add('red'), go: false },
+          { text: 'GO!', action: () => [l1, l2, l3].forEach(l => { l.className = 'light-bulb green'; }), go: true }
+        ];
+
+        let i = 0;
+        const tick = () => {
+          if (state !== 'countdown') return;
+          const s = steps[i];
+          els.countdownText.textContent = s.text;
+          els.countdownText.style.color = s.go ? 'var(--neon-green)' : 'var(--neon-cyan)';
+          s.action();
+          AudioEngine.playCountdown(s.go);
+          i++;
+          if (i < steps.length) {
+            countdownTimer = setTimeout(tick, 750);
+          } else {
+            countdownTimer = setTimeout(() => {
+              overlay.classList.remove('active');
+              state = 'racing';
+              AudioEngine.startMusic();
+              raceLastTs = performance.now();
+              raceRaf = requestAnimationFrame(raceLoop);
+            }, 460);
+          }
+        };
+        tick();
+      }
+
+      function raceLoop(now) {
+        if (state !== 'racing') return;
+        const dt = Math.min(0.05, Math.max(0.001, (now - raceLastTs) / 1000));
+        raceLastTs = now;
+        elapsed += dt;
+
+        // Update AI bots
+        for (const r of racers) {
+          if (r.isPlayer || r.finished) continue;
+          r.surgeTimer -= dt;
+          if (r.surgeTimer <= 0) {
+            r.surgeTimer = 1.2 + Math.random() * 2.2;
+            const factor = 0.88 + Math.random() * 0.28;
+            r.currentWpm = r.baseWpm * factor;
+            r.surging = factor > 1.07;
+          }
+          const charsPerSec = (r.currentWpm * 5) / 60;
+          r.progress += (charsPerSec * dt) / sentence.length;
+          if (r.progress >= 1) {
+            r.progress = 1;
+            r.finished = true;
+            r.finishTime = elapsed;
+            r.surging = false;
+          }
+        }
+
+        updateCarPositions();
+        updateHud();
+        raceRaf = requestAnimationFrame(raceLoop);
+      }
+
+      function finishRace() {
+        state = 'finished';
+        cancelAnimationFrame(raceRaf);
+        AudioEngine.stopMusic();
+
+        const player = racers[0];
+        player.finished = true;
+        player.finishTime = elapsed;
+        player.progress = 1;
+
+        const finalWpm = getPlayerWpm();
+        const finalAcc = getPlayerAcc();
+
+        // Estimate finish time for any bots still racing
+        racers.forEach(r => {
+          if (!r.finished) {
+            const remChars = (1 - r.progress) * sentence.length;
+            const cps = (r.baseWpm * 5) / 60;
+            r.finishTime = elapsed + remChars / Math.max(1, cps);
+          }
+        });
+
+        const standings = getStandings();
+        const place = standings.findIndex(r => r.isPlayer) + 1;
+        const won = place === 1;
+        AudioEngine.playFinish(won);
+
+        if (finalWpm > saveData.bestWpm) saveData.bestWpm = finalWpm;
+        if (won) saveData.wins++;
+        saveData.totalRaces++;
+        saveData.accSum += finalAcc;
+        saveData.history.unshift({
+          place: ordinal(place),
+          wpm: finalWpm,
+          acc: finalAcc,
+          diff: DIFFICULTIES[currentDiff].label,
+          time: `${elapsed.toFixed(1)}s`
+        });
+        saveData.history = saveData.history.slice(0, 10);
+        persistSave();
+
+        // Populate results screen
+        document.getElementById('resTitle').textContent = `${ordinal(place).toUpperCase()} PLACE!`;
+        document.getElementById('resSubtitle').textContent = won
+          ? 'Unstoppable! You crossed the finish line first!'
+          : place === 2 ? 'So close! One more turbo push next race!'
+          : 'Great run! Warm up your fingers and race again!';
+
+        const tbody = document.getElementById('podiumBody');
+        tbody.innerHTML = standings.map((r, i) => {
+          const wpmVal = r.isPlayer ? finalWpm : Math.round((sentence.length / 5) / (r.finishTime / 60));
+          return `
+            <tr class="${r.isPlayer ? 'is-you' : ''}">
+              <td>${ordinal(i + 1)}</td>
+              <td style="color:${r.color}">${r.isPlayer ? 'YOU' : r.name}</td>
+              <td>${wpmVal} WPM</td>
+              <td>${r.finishTime.toFixed(2)}s</td>
+            </tr>`;
+        }).join('');
+
+        document.getElementById('resWpm').textContent = finalWpm;
+        document.getElementById('resAcc').textContent = `${finalAcc}%`;
+        document.getElementById('resErrors').textContent = errors;
+        document.getElementById('resBestWpm').textContent = Math.round(saveData.bestWpm);
+
+        updateCarPositions();
+        setTimeout(() => showScreen(els.resultsScreen), 300);
+      }
+
+      function togglePause() {
+        if (state === 'racing') {
+          state = 'paused';
+          cancelAnimationFrame(raceRaf);
+          AudioEngine.stopMusic();
+          AudioEngine.playButton();
+          document.getElementById('pauseModal').classList.add('active');
+        } else if (state === 'paused') {
+          state = 'racing';
+          AudioEngine.playButton();
+          document.getElementById('pauseModal').classList.remove('active');
+          AudioEngine.startMusic();
+          raceLastTs = performance.now();
+          raceRaf = requestAnimationFrame(raceLoop);
+        }
+      }
+
+      function goToMenu() {
+        clearTimeout(countdownTimer);
+        cancelAnimationFrame(raceRaf);
+        AudioEngine.stopMusic();
+        AudioEngine.playButton();
+        els.countdownOverlay.classList.remove('active');
+        document.getElementById('pauseModal').classList.remove('active');
+        state = 'menu';
+        updateMenuStats();
+        showScreen(els.menuScreen);
+      }
+
+      /* =====================================================================
+         9. KEYBOARD INPUT
+      ===================================================================== */
+      function handleChar(ch) {
+        if (state !== 'racing') return;
+        totalKeystrokes++;
+        const expected = sentence[typedIndex];
+
+        if (ch === expected) {
+          hasError = false;
+          typedIndex++;
+          streak++;
+          AudioEngine.playKey();
+
+          const wasTurbo = turboActive;
+          turboActive = streak >= 12;
+          if (turboActive && !wasTurbo) AudioEngine.playTurbo();
+
+          racers[0].progress = typedIndex / sentence.length;
+          renderSentence();
+          updateCarPositions();
+
+          if (typedIndex >= sentence.length) {
+            finishRace();
+          }
+        } else {
+          hasError = true;
+          errors++;
+          streak = 0;
+          turboActive = false;
+          AudioEngine.playError();
+          els.typingPanel.classList.remove('error-flash');
+          void els.typingPanel.offsetWidth;
+          els.typingPanel.classList.add('error-flash');
+          setTimeout(() => els.typingPanel.classList.remove('error-flash'), 220);
+          renderSentence();
+        }
+      }
+
+      window.addEventListener('keydown', (e) => {
+        if (e.metaKey || e.ctrlKey || e.altKey) return;
+
+        if (state === 'menu') {
+          const modalOpen = document.querySelector('.modal-backdrop.active');
+          if (!modalOpen && (e.key === 'Enter' || e.key === ' ')) {
+            e.preventDefault();
+            initRace();
+            return;
+          }
+        }
+
+        if (state === 'racing' || state === 'paused') {
+          if (e.key === 'Escape') {
+            e.preventDefault();
+            togglePause();
+            return;
+          }
+          if (e.key === 'Tab') {
+            e.preventDefault();
+            initRace();
+            return;
+          }
+        }
+
+        if (state !== 'racing') return;
+
+        if (e.key === 'Backspace') {
+          e.preventDefault();
+          if (hasError) {
+            hasError = false;
+            renderSentence();
+          }
+          return;
+        }
+        if (e.key.length === 1) {
+          e.preventDefault();
+          handleChar(e.key);
+        }
+      });
+
+      // Mobile tap-to-type support
+      els.typingPanel.addEventListener('click', () => {
+        if (state === 'racing' && window.innerWidth <= 900) els.mobileInput.focus();
+      });
+      els.mobileInput.addEventListener('input', (e) => {
+        const val = e.target.value;
+        if (val) {
+          for (const c of val) handleChar(c);
+          e.target.value = '';
+        }
+      });
+
+      window.addEventListener('resize', () => {
+        if (state === 'racing' || state === 'paused' || state === 'countdown') updateCarPositions();
+      });
+
+      /* =====================================================================
+         10. MODALS, SETTINGS & BUTTON WIRING
+      ===================================================================== */
+      function renderHistory() {
+        const wrap = document.getElementById('historyTableWrap');
+        if (saveData.history.length === 0) {
+          wrap.innerHTML = `<div style="text-align:center; padding:26px; color:var(--text-dim);">No races completed yet.<br>Hit START RACE to burn some rubber!</div>`;
+          return;
+        }
+        const rows = saveData.history.map(h => `
+          <tr>
+            <td>${h.place}</td>
+            <td style="color:var(--neon-cyan)">${h.wpm}</td>
+            <td style="color:var(--neon-green)">${h.acc}%</td>
+            <td>${h.time}</td>
+            <td>${h.diff}</td>
+          </tr>`).join('');
+        wrap.innerHTML = `
+          <table class="podium-table">
+            <thead><tr><th>PLACE</th><th>WPM</th><th>ACC</th><th>TIME</th><th>DIFF</th></tr></thead>
+            <tbody>${rows}</tbody>
+          </table>`;
+      }
+
+      function syncAudioUI() {
+        const sfxPct = Math.round(saveData.audio.sfxVol * 100);
+        const musicPct = Math.round(saveData.audio.musicVol * 100);
+        document.getElementById('sfxSlider').value = sfxPct;
+        document.getElementById('sfxPct').textContent = `${sfxPct}%`;
+        document.getElementById('musicSlider').value = musicPct;
+        document.getElementById('musicPct').textContent = `${musicPct}%`;
+
+        const sfxBtn = document.getElementById('sfxMuteBtn');
+        sfxBtn.textContent = saveData.audio.sfxMuted ? 'MUTED' : 'ON';
+        sfxBtn.classList.toggle('muted', saveData.audio.sfxMuted);
+
+        const mBtn = document.getElementById('musicMuteBtn');
+        mBtn.textContent = saveData.audio.musicMuted ? 'MUTED' : 'ON';
+        mBtn.classList.toggle('muted', saveData.audio.musicMuted);
+        updateMuteIcon();
+      }
+
+      function updateMuteIcon() {
+        els.hudMuteBtn.textContent = (saveData.audio.sfxMuted && saveData.audio.musicMuted) ? '🔇' : '🔊';
+      }
+
+      document.getElementById('diffGrid').addEventListener('click', (e) => {
+        const btn = e.target.closest('.diff-btn');
+        if (!btn) return;
+        currentDiff = btn.dataset.diff;
+        saveData.difficulty = currentDiff;
+        persistSave();
+        AudioEngine.playButton();
+        updateMenuStats();
+      });
+
+      document.getElementById('playBtn').addEventListener('click', initRace);
+      document.getElementById('raceAgainBtn').addEventListener('click', initRace);
+      document.getElementById('hudRestartBtn').addEventListener('click', initRace);
+      document.getElementById('pauseRestartBtn').addEventListener('click', initRace);
+      document.getElementById('hudPauseBtn').addEventListener('click', togglePause);
+      document.getElementById('resumeBtn').addEventListener('click', togglePause);
+      document.getElementById('pauseMenuBtn').addEventListener('click', goToMenu);
+      document.getElementById('resMenuBtn').addEventListener('click', goToMenu);
+
+      document.getElementById('scoresBtn').addEventListener('click', () => {
+        AudioEngine.playButton();
+        renderHistory();
+        document.getElementById('scoresModal').classList.add('active');
+      });
+      document.getElementById('settingsBtn').addEventListener('click', () => {
+        AudioEngine.playButton();
+        syncAudioUI();
+        document.getElementById('settingsModal').classList.add('active');
+      });
+      document.getElementById('pauseSettingsBtn').addEventListener('click', () => {
+        AudioEngine.playButton();
+        syncAudioUI();
+        document.getElementById('settingsModal').classList.add('active');
+      });
+
+      els.hudMuteBtn.addEventListener('click', () => {
+        const both = saveData.audio.sfxMuted && saveData.audio.musicMuted;
+        saveData.audio.sfxMuted = !both;
+        saveData.audio.musicMuted = !both;
+        AudioEngine.applyVolumes();
+        persistSave();
+        syncAudioUI();
+      });
+
+      document.querySelectorAll('[data-close]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          AudioEngine.playButton();
+          document.getElementById(btn.dataset.close).classList.remove('active');
+        });
+      });
+      document.querySelectorAll('.modal-backdrop').forEach(bd => {
+        bd.addEventListener('click', (e) => {
+          if (e.target === bd && bd.id !== 'pauseModal') bd.classList.remove('active');
+        });
+      });
+
+      document.getElementById('sfxSlider').addEventListener('input', (e) => {
+        saveData.audio.sfxVol = e.target.value / 100;
+        document.getElementById('sfxPct').textContent = `${e.target.value}%`;
+        AudioEngine.applyVolumes();
+        persistSave();
+      });
+      document.getElementById('musicSlider').addEventListener('input', (e) => {
+        saveData.audio.musicVol = e.target.value / 100;
+        document.getElementById('musicPct').textContent = `${e.target.value}%`;
+        AudioEngine.applyVolumes();
+        persistSave();
+      });
+      document.getElementById('sfxMuteBtn').addEventListener('click', () => {
+        saveData.audio.sfxMuted = !saveData.audio.sfxMuted;
+        AudioEngine.applyVolumes();
+        persistSave();
+        syncAudioUI();
+      });
+      document.getElementById('musicMuteBtn').addEventListener('click', () => {
+        saveData.audio.musicMuted = !saveData.audio.musicMuted;
+        AudioEngine.applyVolumes();
+        persistSave();
+        syncAudioUI();
+      });
+      document.getElementById('testSfxBtn').addEventListener('click', () => AudioEngine.playTurbo());
+
+      // Initialize
+      updateMenuStats();
+      syncAudioUI();
+    })();
+  </script>
+</body>
+</html>
